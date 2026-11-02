@@ -71,3 +71,16 @@ CREATE TABLE IF NOT EXISTS agenda (
     FOREIGN KEY (id_consultorio)
         REFERENCES consultorios(id)
 );
+
+
+-- Tabla usuarios internos
+CREATE TABLE IF NOT EXISTS usuarios (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(75) NOT NULL,
+    apellido VARCHAR(75) NOT NULL,
+    email VARCHAR(150) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    rol ENUM('administrador', 'recepcionista') NOT NULL,
+    activo TINYINT(1) NOT NULL DEFAULT 1,
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
