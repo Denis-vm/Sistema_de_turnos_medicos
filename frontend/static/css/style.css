@@ -1,0 +1,18 @@
+*  {
+    background-color: black;
+    text-decoration: white;
+    margin: 0;
+    padding: 0;
+}
+
+
+.tarjeta-principal { 
+    border-radius: 15px;
+    box-shadow: 2px 10px 15px  20px  lightblue
+ 
+}
+
+.fondo { 
+    background-color: lightblue;
+ 
+}
