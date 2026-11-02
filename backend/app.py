@@ -1,3 +1,4 @@
+
 from flask import Flask, jsonify
 from backend.constants import BASE_URL
 from backend.routes.especialidades import especialidades_bp
