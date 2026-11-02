@@ -1,7 +1,6 @@
 
 from flask import Blueprint, jsonify, request
-from backend.services.medicos_service import listar_medicos, obtener_medico_por_id, crear_medico, modificar_medico, eliminar_medico
-
+from backend.services.medicos_service import listar_medicos, obtener_medico_por_id, crear_medico, modificar_medico, eliminar_medico, listar_medicos_por_especialidad, obtener_agenda_medico
 medicos_bp = Blueprint("medicos", __name__)
 
 @medicos_bp.route("", methods=["GET"])
@@ -88,3 +87,20 @@ def borrar_medico(id_medico):
     eliminar_medico(id_medico)
 
     return jsonify({"mensaje": "Médico desactivado correctamente"}), 200
+
+
+@medicos_bp.route("/especialidad/<int:id_especialidad>", methods=["GET"])
+def obtener_medicos_por_especialidad(id_especialidad):
+    medicos = listar_medicos_por_especialidad(id_especialidad)
+    return jsonify(medicos), 200
+
+
+@medicos_bp.route("/<int:id_medico>/agenda", methods=["GET"])
+def consultar_agenda_medico(id_medico):
+
+    if obtener_medico_por_id(id_medico) is None:
+        return jsonify({"error": "Médico no encontrado"}), 404
+
+    agenda = obtener_agenda_medico(id_medico)
+
+    return jsonify(agenda), 200

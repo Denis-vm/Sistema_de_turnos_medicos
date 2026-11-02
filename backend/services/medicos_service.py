@@ -94,3 +94,48 @@ def eliminar_medico(id_medico):
 
     cursor.close()
     conexion.close()
+
+
+def listar_medicos_por_especialidad(id_especialidad):
+    conexion = get_connection()
+    cursor = conexion.cursor(dictionary=True)
+
+    consulta = """
+        SELECT id, matricula, nombre, apellido, id_especialidades
+        FROM medicos
+        WHERE id_especialidades = %s AND activo = 1
+    """
+
+    cursor.execute(consulta, (id_especialidad,))
+    medicos = cursor.fetchall()
+
+    cursor.close()
+    conexion.close()
+
+    return medicos
+
+
+def obtener_agenda_medico(id_medico):
+    conexion = get_connection()
+    cursor = conexion.cursor(dictionary=True)
+
+    consulta = """
+        SELECT
+            a.id,
+            a.dia_semana,
+            CAST(a.hora_inicio AS CHAR) AS hora_inicio,
+            CAST(a.hora_fin AS CHAR) AS hora_fin,
+            a.duracion_turno,
+            a.id_consultorio
+        FROM agenda a
+        WHERE a.id_medico = %s
+        ORDER BY a.id
+    """
+
+    cursor.execute(consulta, (id_medico,))
+    agenda = cursor.fetchall()
+
+    cursor.close()
+    conexion.close()
+
+    return agenda

@@ -46,3 +46,28 @@ CREATE TABLE IF NOT EXISTS medico_cobertura (
     FOREIGN KEY (id_cobertura)
         REFERENCES coberturas(id)
 );
+
+
+-- Tabla consultorios
+CREATE TABLE IF NOT EXISTS consultorios (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    numero VARCHAR(20) NOT NULL,
+    piso INT NOT NULL
+);
+
+-- Tabla agenda
+CREATE TABLE IF NOT EXISTS agenda (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    dia_semana VARCHAR(15) NOT NULL,
+    hora_inicio TIME NOT NULL,
+    hora_fin TIME NOT NULL,
+    duracion_turno INT NOT NULL,
+    id_medico INT NOT NULL,
+    id_consultorio INT NOT NULL,
+
+    FOREIGN KEY (id_medico)
+        REFERENCES medicos(id),
+
+    FOREIGN KEY (id_consultorio)
+        REFERENCES consultorios(id)
+);
