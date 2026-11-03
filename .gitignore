@@ -1,1 +1,9 @@
-.venv
+# Entorno virtual
+.venv/
+
+# Credenciales y variables de entorno
+.env
+
+# Archivos temporales de Python
+__pycache__/
+*.pyc
