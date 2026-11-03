@@ -1,29 +1,28 @@
 import os
+from pathlib import Path
 import mysql.connector
 from dotenv import load_dotenv
 
-load_dotenv()
+# Cargamos las variables de nuestro archivo .env
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
+# Función para conectarnos a MySQL
+def get_connection():
+    conexion = mysql.connector.connect(
+        host=os.getenv("DB_HOST"),
+        port=int(os.getenv("DB_PORT", "3306")),
+        user=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASSWORD"),
+        database=os.getenv("DB_NAME")
+    )
 
-def obtener_conexion():
-    try:
-        conexion = mysql.connector.connect(
-            host=os.getenv("DB_HOST"),
-            user=os.getenv("DB_USER"),
-            password=os.getenv("DB_PASSWORD"),
-            database=os.getenv("DB_NAME"),
-            port=int(os.getenv("DB_PORT", 3306))
-        )
+    return conexion
 
-        return conexion
-
-    except mysql.connector.Error as error:
-        print(f"Error al conectar con MySQL: {error}")
-        return None
-
-    
+#Para que no se repita el código de conexión y ejecución de consultas, creamos una función que reciba la consulta SQL, 
+# los parámetros y un flag para saber si es una consulta de modificación o no
+# Esta función se encargará de abrir la conexión, ejecutar la consulta y cerrar la conexión
 def ejecutar_consulta(sql, parametros=None, modificar=False, obtener_uno=False):
-    conexion = obtener_conexion()
+    conexion = get_connection()
 
     if conexion is None:
         return None
