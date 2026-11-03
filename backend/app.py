@@ -1,15 +1,32 @@
 
-from flask import Flask
+
+from flask import Flask, jsonify
+
+from backend.constants import BASE_URL
+
 from backend.routes.medicos import medicos_bp
 from backend.routes.usuarios import usuarios_bp
 from backend.routes.agenda import agenda_bp
+from backend.routes.especialidades import especialidades_bp
+from backend.routes.turnos import turnos_bp
+
 
 app = Flask(__name__)
 
+# Endpoints de médicos, usuarios y agendas
 app.register_blueprint(medicos_bp, url_prefix="/medicos")
 app.register_blueprint(usuarios_bp, url_prefix="/usuarios")
 app.register_blueprint(agenda_bp, url_prefix="/agenda")
 
+# Endpoints de especialidades y turnos
+app.register_blueprint(especialidades_bp, url_prefix=BASE_URL)
+app.register_blueprint(turnos_bp, url_prefix=BASE_URL)
+
+
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(
+        host="127.0.0.1",
+        port=5001,
+        debug=True
+    )
 
