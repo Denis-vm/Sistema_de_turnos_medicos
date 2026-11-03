@@ -35,7 +35,6 @@ def obtener_paciente_por_dni(dni):
         return jsonify({"mensaje": "Paciente no encontrado"}), 404
     return jsonify(paciente), 200
 
-
 @pacientes_bp.route("/", methods=["POST"])
 def agregar_paciente():
     datos = request.get_json(silent=True)

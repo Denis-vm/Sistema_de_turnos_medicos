@@ -2,7 +2,7 @@ from flask import Flask, jsonify
 from backend.routes.pacientes import pacientes_bp
 
 app = Flask(__name__)
-app.register_blueprint(pacientes_bp, url_prefix="/api/pacientes")
+app.register_blueprint(pacientes_bp, url_prefix="/pacientes")
 
 @app.route("/", methods=["GET"])
 def inicio():
