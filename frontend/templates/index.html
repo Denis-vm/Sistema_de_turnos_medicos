@@ -1,12 +1,13 @@
-{% extends 'base2.html' %}
+{% extends 'base.html' %}
 
 {% block title %}
-index 2
+index 
 {% endblock %}
 
 {% block content %}
 
-<div class="container    justify-content-center">
+ <div class="container    justify-content-center ">
+     
 
     <div class="container text-center py-5 text-white  tarjeta-principal">
 
@@ -14,21 +15,62 @@ index 2
              Bienvenido a Centro Medico Salud Integral  
         </h1>
 
-        <p class="  text-white ">
+        <p class="text-dark">
             Tu salud es nuestra prioridad.
         </p>
 
-        <p class="  text-white">
+        <p  class="text-dark">
             Gestiona tus turnos medicos de manera rapida y sencilla.
         </p>
+
+
+
+        <!-- LISTADO DE ESPECIALIDADES -->
+        <div class="row  mt-5 mb-5">
+
+            {% if especialidades %}
+
+                {% for esp in especialidades %}
+
+                    <div class="col col "> 
+                            
+                            <a href="{{ url_for('especialidades') }}"  class=" text-decoration-none" >
+
+                                <div class="card-body    text-center       ">
+
+                                    <h5 class="card-title  efecto2   "> {{ esp.nombre }}  </h5>
+
+                                </div>
+                            </a> 
+
+                    </div>
+
+                {% endfor %}
+
+            {% else %}
+
+                <div class="col-12">
+
+                    <div class="alert alert-info text-center">
+                        No hay especialidades registradas en el sistema
+                        en este momento.
+                    </div>
+
+                </div>
+
+            {% endif %}
+
+        </div>
+
         
 
     </div>
 
+
  
 </div>
 
- 
+
 
 
 {% endblock %}

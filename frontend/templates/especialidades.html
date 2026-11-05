@@ -1,8 +1,12 @@
 {% extends 'base.html' %}
 
 {% block title %}
-Especialidades Medicas  
+
+Especialidades Medicas
+
 {% endblock %}
+
+ 
 
 {% block content %}
 
@@ -12,9 +16,8 @@ Especialidades Medicas
     <div class="text-center mb-5">
         <h1 class="fw-bold text-primary">Nuestras Especialidades Medicas</h1>
 
-        <p class="text-white">
-            Selecciona una especialidad para consultar los profesionales
-            disponibles y solicitar tu turno.
+        <p class="text-dark">
+            Selecciona una especialidad para consultar los profesionales disponibles y solicitar tu turno.
         </p>
     </div>
 
@@ -26,26 +29,26 @@ Especialidades Medicas
 
             {% for esp in especialidades %}
 
-                <div class="col-md-6 col-lg-4 text-white">
+                <div class="col-md-3 col-lg-4 text-dark">
 
-                    <div class="card h-100 shadow-sm border-white">
+                    <div class="card h-100   border-dark  rounded efecto">
+                        
+                        <a href="#"  class=" text-decoration-none" >
 
-                        <div class="card-body text-center">
+                            <div class="card-body    text-center  border-dark rounded   ">
 
-                            <h4 class="card-title text-white">
-                                {{ esp.nombre }}
-                            </h4>
+                           
 
-                            <p class="card-text text-white">
-                                {{ esp.descripcion if esp.descripcion else
-                                'Atencion medica especializada con profesionales capacitados.' }}
-                            </p>
+                                <h4 class="card-title text-dark  "> {{ esp.nombre }}  </h4>
 
-                            <a href="/medicos?especialidad_id={{ esp.id }}"class="btn btn-primary mt-3"   >
-                                Ver Medicos y Horarios 
-                            </a>
+                                <p class="card-text text-dark">
+                                    {{ esp.descripcion if esp.descripcion else
+                                    'Atencion medica especializada con profesionales capacitados.' }}
+                                </p> 
+                           
 
-                        </div>
+                            </div>
+                        </a>
 
                     </div>
 

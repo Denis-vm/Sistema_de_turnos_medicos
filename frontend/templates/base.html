@@ -9,64 +9,45 @@
 
     <!-- CSS propio  -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    
 
     <title>{% block title %}Centro Medico{% endblock %}</title>
 
 </head>
 <body>
     <div class="  ">
-    <!-- navbar  -->
-    <nav class="navbar navbar-expand-lg   text-center mb-5 ">
-        <div class="container justify-content-center">
-            <ul class="nav nav-pills text-white   ">
-                <li class="nav-item  ">
-                    <a class="btn btn-link text-white text-decoration-none " href="{{ url_for('index2') }}">INICIO</a>
+        <!-- navbar  -->
+
+        {% block nav %}
+
+        <nav class="navbar navbar-expand-lg   text-center mb-5   navbar-dark bg-primary">
+            <div class="container justify-content-center">
+                <ul class="nav nav-pills text-white   ">
+                    <li class="nav-item  ">
+                        <a class="btn btn-link text-white text-decoration-none " href="{{ url_for('/') }}">INICIO</a>
+                        
+                    </li> 
                     
-                </li> 
-                 
-                <li class="nav-item">
-                    <a class="btn btn-link text-white text-decoration-none" href="{{ url_for('especialidades2') }}">ESPECIALIDADES</a>
-                </li>
-                
-                <li class="nav-item">
-                    <a class="btn btn-link text-white text-decoration-none" href="#">TURNOS</a>
-                </li>
+                    <li class="nav-item">
+                        <a class="btn btn-link text-white text-decoration-none" href="{{ url_for('especialidades') }}">ESPECIALIDADES</a>
+                    </li>
 
-                <li class="nav-item">
-                    <a class="btn btn-link text-white text-decoration-none" href="{{ url_for('medicos') }}">MEDICOS</a>
-                </li>
+ 
+                </ul>
 
-                <li class="nav-item">
-                    <a class="btn btn-link text-white text-decoration-none" href="{{ url_for('reserva') }}">RESERVA</a>
-                </li>
+            </div>
+        </nav>
 
-                <li class="nav-item">
-                    <a class="btn btn-link text-white text-decoration-none" href="#">CREAR CUENTA</a>
-                </li>
+        {% endblock %}
 
-                <li class="nav-item">
-                    <a class="btn btn-link text-white text-decoration-none" href="#">MI PERFIL</a>
-                </li>
-            </ul>
+        {% block content %} {% endblock %}
 
+        <!-- footer  -->
 
-        </div>
-    </nav>
-
-    {% block content %} {% endblock %}
-
-
-
-
-
-    <!-- footer  -->
-
-    <footer class=" text-center mt-5 p-5   ">
-        <p class="mb-0 text-white">
-            © 2026 Centro Medico Salud Integral - Proyecto Integrador IDS
-        </p>
-    </footer>
+        <footer class=" text-center mt-5    ">
+            <p>
+                © 2026 Centro Medico Salud Integral - Proyecto Integrador IDS
+            </p>
+        </footer>
     </div>
 
     <!-- Bootstrap JS -->

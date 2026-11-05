@@ -16,7 +16,25 @@ API_URL = 'http://localhost:5001/api/v1'
  
 @app.route('/')
 def index():
-    return render_template('index.html')
+
+    especialidades_lista = []
+
+    try:
+        response = requests.get(
+            f'{API_URL}/especialidades',
+            timeout=5
+        )
+
+        response.raise_for_status()
+        especialidades_lista = response.json()
+
+    except requests.RequestException as error:
+        print(f'Error al consultar especialidades: {error}')
+
+    return render_template(
+        'index.html',
+        especialidades=especialidades_lista
+    )
 
 
 # listado especialidades
@@ -44,16 +62,5 @@ def especialidades():
     )
 
 
-
-   
-
-
- 
-
 if __name__ == '__main__':
-
-    app.run(
-        host='127.0.0.1',
-        port=5000,
-        debug=True
-    )
+    app.run(host='127.0.0.1', port=5000, debug=True)
