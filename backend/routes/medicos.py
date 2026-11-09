@@ -19,6 +19,8 @@ def obtener_medico(id_medico):
     return jsonify(medico), 200
 
 
+
+# POST /medicos
 @medicos_bp.route("", methods=["POST"])
 def registrar_medico():
     datos = request.get_json(silent=True)
@@ -26,21 +28,13 @@ def registrar_medico():
     if not isinstance(datos, dict):
         return jsonify({"error": "Debes enviar un JSON válido"}), 400
 
-    campos = ["matricula", "nombre", "apellido", "id_especialidades"]
+    id_nuevo, error = crear_medico(datos)
 
-    for campo in campos:
-        if campo not in datos or datos[campo] in (None, ""):
-            return jsonify({"error": f"Falta el campo {campo}"}), 400
+    if error is not None:
+        return jsonify({"error": error}), 400
 
-    if type(datos["id_especialidades"]) is not int or datos["id_especialidades"] < 1:
-        return jsonify({"error": "El ID de especialidad debe ser un entero positivo"}), 400
-
-    id_nuevo = crear_medico(
-        datos["matricula"],
-        datos["nombre"],
-        datos["apellido"],
-        datos["id_especialidades"]
-    )
+    if id_nuevo is None:
+        return jsonify({"error": "No se pudo registrar el médico"}), 500
 
     return jsonify({
         "mensaje": "Médico registrado correctamente",
@@ -48,45 +42,51 @@ def registrar_medico():
     }), 201
 
 
+# PATCH /medicos/{id}
 @medicos_bp.route("/<int:id_medico>", methods=["PATCH"])
 def actualizar_medico(id_medico):
+
     datos = request.get_json(silent=True)
 
     if not isinstance(datos, dict) or not datos:
         return jsonify({"error": "Debes enviar datos para modificar"}), 400
 
-    campos = ["matricula", "nombre", "apellido", "id_especialidades"]
+    resultado, error, tipo_error = modificar_medico(id_medico, datos)
 
-    for campo in datos:
-        if campo not in campos:
-            return jsonify({"error": "Campo no permitido"}), 400
+    if error is not None:
 
-    for campo in ["matricula", "nombre", "apellido"]:
-        if campo in datos:
-            if not isinstance(datos[campo], str) or not datos[campo].strip():
-                return jsonify({"error": f"Valor inválido para {campo}"}), 400
+        if tipo_error == "no_encontrado":
+            return jsonify({"error": error}), 404
 
-    if "id_especialidades" in datos:
-        id_esp = datos["id_especialidades"]
-        if type(id_esp) is not int or id_esp < 1:
-            return jsonify({"error": "Especialidad inválida"}), 400
+        if tipo_error == "conflicto":
+            return jsonify({"error": error}), 409
 
-    if obtener_medico_por_id(id_medico) is None:
-        return jsonify({"error": "Médico no encontrado"}), 404
+        if tipo_error == "error_bd":
+            return jsonify({"error": error}), 500
 
-    modificar_medico(id_medico, datos)
+        return jsonify({"error": error}), 400
 
     return jsonify({"mensaje": "Médico actualizado correctamente"}), 200
 
 
+
+# DELETE /medicos/{id}
 @medicos_bp.route("/<int:id_medico>", methods=["DELETE"])
 def borrar_medico(id_medico):
-    if obtener_medico_por_id(id_medico) is None:
-        return jsonify({"error": "Médico no encontrado"}), 404
 
-    eliminar_medico(id_medico)
+    resultado, error, tipo_error = eliminar_medico(id_medico)
 
-    return jsonify({"mensaje": "Médico desactivado correctamente"}), 200
+    if error is not None:
+
+        if tipo_error == "no_encontrado":
+            return jsonify({"error": error}), 404
+
+        return jsonify({"error": error}), 500
+
+    return jsonify({
+        "mensaje": "Médico desactivado correctamente"
+    }), 200
+
 
 
 @medicos_bp.route("/especialidad/<int:id_especialidad>", methods=["GET"])
