@@ -61,6 +61,37 @@ def especialidades():
         especialidades=especialidades_lista
     )
 
+# Solicitud de turnos
+@app.route('/reserva/turnos')
+def solicitar_turno():
+
+    especialidades_lista = [
+        {
+            "id": 1,
+            "nombre": "Cardiología",
+            "descripcion": "Atención y cuidado de la salud cardiovascular."
+        },
+        {
+            "id": 2,
+            "nombre": "Dermatología",
+            "descripcion": "Prevención y tratamiento de enfermedades de la piel."
+        },
+        {
+            "id": 3,
+            "nombre": "Pediatría",
+            "descripcion": "Atención médica para niños y adolescentes."
+        },
+        {
+            "id": 4,
+            "nombre": "Clínica médica",
+            "descripcion": "Atención médica integral para adultos."
+        }
+    ]
+
+    return render_template(
+        'reserva/turnos.html',
+        especialidades=especialidades_lista
+    )
 
 if __name__ == '__main__':
     app.run(host='127.0.0.1', port=5000, debug=True)

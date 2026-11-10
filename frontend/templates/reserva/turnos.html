@@ -1,0 +1,255 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    Solicitar Turno - Centro Médico
+{% endblock %}
+
+{% block content %}
+
+<div class="container my-5">
+
+    <!-- ENCABEZADO -->
+    <div class="text-center mb-5">
+        <h2 class="fw-bold text-primary">
+            Solicitar un turno médico
+        </h2>
+
+        <p class="text-muted">
+            Primero seleccioná una especialidad y luego completá tus datos.
+        </p>
+    </div>
+
+    <!-- SECCION DE ESPECIALIDADES -->
+    <section class="mb-5">
+
+        <h3 class="fw-bold mb-4">
+            1. Seleccioná una especialidad
+        </h3>
+
+        <div class="row g-4">
+            {% for esp in especialidades %}
+                <div class="col-12 col-md-6 col-lg-3">
+                    <div class="card h-100 shadow-sm especialidad-card">
+                        <div class="card-body text-center">
+                            <h5 class="card-title text-primary">
+                                {{ esp.nombre }}
+                            </h5>
+                            <p class="card-text text-muted">
+                                {{ esp.descripcion }}
+                            </p>
+                            <button
+                                type="button"
+                                class="btn btn-outline-primary btn-agendar"
+                                data-id="{{ esp.id }}"
+                                data-nombre="{{ esp.nombre }}">
+                                Agendar turno
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            {% else %}
+
+                <div class="col-12">
+                    <div class="alert alert-info text-center">
+                        No hay especialidades disponibles.
+                    </div>
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+    <hr class="my-5">
+
+    <!-- SECCION DE DATOS DEL PACIENTE -->
+    <section>
+
+        <h3 class="fw-bold mb-3">
+            2. Datos del paciente
+        </h3>
+
+        <div class="alert alert-info" id="mensaje-especialidad">
+            Primero seleccioná una especialidad para habilitar el formulario.
+        </div>
+        <div class="mb-4">
+            <strong>Especialidad seleccionada:</strong>
+
+            <span id="especialidad-seleccionada">
+                Ninguna
+            </span>
+        </div>
+
+        <div class="card shadow border-0">
+            <div class="card-body p-4 p-md-5">
+                <!-- FORMULARIO -->
+                <form id="formulario-paciente">
+                    <!-- ID DE ESPECIALIDAD -->
+                    <input
+                        type="hidden"
+                        id="id_especialidad"
+                        name="id_especialidad"
+                    >
+                    <!-- DNI -->
+                    <div class="mb-3">
+                        <label for="dni" class="form-label">
+                            DNI
+                        </label>
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="dni"
+                            name="dni"
+                            maxlength="20"
+                            placeholder="Ingresá tu DNI"
+                            required
+                            disabled >
+                    </div>
+                    <!-- NOMBRE Y APELLIDO -->
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="nombre" class="form-label">
+                                Nombre
+                            </label>
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="nombre"
+                                name="nombre"
+                                maxlength="75"
+                                placeholder="Tu nombre"
+                                required
+                                disabled >
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="apellido" class="form-label">
+                                Apellido
+                            </label>
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="apellido"
+                                name="apellido"
+                                maxlength="75"
+                                placeholder="Tu apellido"
+                                required
+                                disabled >
+                        </div>
+                    </div>
+                    <!-- FECHA DE NACIMIENTO -->
+                    <div class="mb-3">
+                        <label for="fecha_nacimiento" class="form-label">
+                            Fecha de nacimiento
+                        </label>
+                        <input
+                            type="date"
+                            class="form-control"
+                            id="fecha_nacimiento"
+                            name="fecha_nacimiento"
+                            required
+                            disabled >
+                    </div>
+                    <!-- EMAIL -->
+                    <div class="mb-3">
+                        <label for="email" class="form-label">
+                            Correo electrónico
+                        </label>
+                        <input
+                            type="email"
+                            class="form-control"
+                            id="email"
+                            name="email"
+                            maxlength="150"
+                            placeholder="ejemplo@correo.com"
+                            required
+                            disabled >
+                    </div>
+                    <!-- TELEFONO -->
+                    <div class="mb-4">
+                        <label for="telefono" class="form-label">
+                            Teléfono
+                        </label>
+                        <input
+                            type="tel"
+                            class="form-control"
+                            id="telefono"
+                            name="telefono"
+                            maxlength="30"
+                            placeholder="Ingresá tu teléfono"
+                            disabled>
+                    </div>  
+                    <!-- COBERTURA MEDICA -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">
+                            ¿Tenés cobertura médica?
+                        </label>
+                        <div class="d-flex gap-4">
+                            <div class="form-check">
+                                <input
+                                    class="form-check-input"
+                                    type="radio"
+                                    name="tiene_cobertura"
+                                    id="cobertura_si"
+                                    value="si"
+                                    disabled >
+                                <label class="form-check-label" for="cobertura_si">
+                                    Sí
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input
+                                    class="form-check-input"
+                                    type="radio"
+                                    name="tiene_cobertura"
+                                    id="cobertura_no"
+                                    value="no"
+                                    disabled >
+                                <label class="form-check-label" for="cobertura_no">
+                                    No
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- SELECCION DE COBERTURA -->
+                    <div class="mb-4">
+                        <label for="id_cobertura" class="form-label">
+                            Seleccioná tu cobertura médica
+                        </label>
+                        <select
+                            class="form-select"
+                            id="id_cobertura"
+                            name="id_cobertura"
+                            disabled >
+                            <option value="">
+                                Primero indicá si tenés cobertura
+                            </option>
+                            <option value="1">OSDE</option>
+                            <option value="2">Swiss Medical</option>
+                            <option value="3">Galeno</option>
+                            <option value="4">PAMI</option>
+                        </select>
+                        <div class="form-text">
+                            Si no tenés cobertura, podrás solicitar el turno como particular.
+                        </div>
+                    </div>
+                    <!-- BOTON CONTINUAR -->
+                    <div class="text-end">
+                        <button
+                            type="submit"
+                            id="btn-continuar"
+                            class="btn btn-primary"
+                            disabled>
+                            Continuar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+    </section>
+
+</div>
+
+{% endblock %}
