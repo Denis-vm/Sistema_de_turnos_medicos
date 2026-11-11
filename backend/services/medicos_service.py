@@ -139,3 +139,29 @@ def obtener_agenda_medico(id_medico):
     conexion.close()
 
     return agenda
+
+
+def listar_medicos_por_especialidad_y_cobertura(id_especialidad , id_cobertura):
+    conexion = get_conection()
+    cursor = conexion.cursor(dictionary=True)
+
+    consulta = """
+     SELECT m.id, m.matricula, m.nombre, m.apellido, m.id_especialidades
+        FROM medicos m
+        INNER JOIN medico_cobertura mc ON m.id = mc.id_medico
+        INNER JOIN coberturas c ON mc.id_cobertura = c.id
+        WHERE m.id_especialidades = %s
+        AND mc.id_cobertura = %s
+        AND m.activo = 1
+        AND c.activa = 1
+        AND c.aceptada_por_clinica = 1
+     """
+
+    
+        cursor.execute(consulta, (id_especialidad,id_cobertura))
+        medicos = cursor.fetchall()
+        
+        cursor.close()
+        conexion.close()
+
+        return medicos 
