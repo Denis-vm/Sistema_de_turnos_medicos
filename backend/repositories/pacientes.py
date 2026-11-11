@@ -55,3 +55,15 @@ def actualizar_paciente(paciente_id, dni, nombre, apellido, email, fecha_nacimie
 def eliminar_paciente(paciente_id):
     sql = "DELETE FROM pacientes WHERE id = %s"
     return ejecutar_consulta(sql, (paciente_id,), modificar=True)
+
+# Consultar coberturas de un paciente
+def obtener_coberturas_paciente(paciente_id)
+    sql = """
+        SELECT DISTINCT c.id, c.nombre, c.descripcion,
+                        c.activa, c.aceptada_por_clinica
+        FROM coberturas c
+        INNER JOIN turnos t ON t.id_cobertura = c.id
+        WHERE t.id_paciente = %s
+        ORDER BY c.nombre
+"""
+return ejecutar_consulta(sql, (paciente_id))
