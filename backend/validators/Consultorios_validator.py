@@ -22,7 +22,6 @@ def validar_nuevo_consultorio(data):
 
     return True, None
 
-
 # VALIDAR MODIFICACION
 def validar_modificar_consultorio(data):
     return validar_nuevo_consultorio(data)
