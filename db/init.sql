@@ -86,6 +86,18 @@ CREATE TABLE IF NOT EXISTS usuarios (
 );
 
 
+-- Tabla de sesiones para login, renovación de JWT y logout
+CREATE TABLE IF NOT EXISTS sesiones_auth (
+    id CHAR(36) PRIMARY KEY,
+    id_usuario INT NOT NULL,
+    revocada TINYINT(1) NOT NULL DEFAULT 0,
+    creada_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expira_en DATETIME NOT NULL,
+
+    FOREIGN KEY (id_usuario) REFERENCES usuarios(id)
+);
+
+
 -- DATOS ESPECIALIDADES
  
 INSERT INTO especialidades (nombre, descripcion) VALUES
@@ -97,5 +109,3 @@ INSERT INTO especialidades (nombre, descripcion) VALUES
 ('Traumatologia', 'Tratamiento de lesiones oseas, articulares y musculares'),
 ('Dermatologia', 'Cuidado, prevencion y tratamiento de afecciones de la piel'),
 ('Oftalmologia', 'Cuidado de la salud visual y enfermedades oculares');
-
-

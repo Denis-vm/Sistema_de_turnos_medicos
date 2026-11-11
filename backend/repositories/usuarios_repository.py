@@ -70,3 +70,14 @@ def modificar_usuario(id_usuario, datos):
     valores.append(id_usuario)
 
     return ejecutar_consulta(sql, valores, modificar=True)
+
+
+# Buscar los datos de un usuario para iniciar sesión
+def buscar_usuario_para_login(email):
+    sql = """
+        SELECT id, email, password_hash, rol, activo
+        FROM usuarios
+        WHERE email = %s
+    """
+
+    return ejecutar_consulta(sql, (email,), obtener_uno=True)

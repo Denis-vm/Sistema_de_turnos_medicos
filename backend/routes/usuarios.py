@@ -1,14 +1,38 @@
 
 from flask import Blueprint, jsonify, request
 from backend.services.usuarios_service import listar_usuarios, obtener_usuario_por_id, crear_usuario, modificar_usuario
+from backend.services.autenticacion_service import verificar_token
+
 
 usuarios_bp = Blueprint("usuarios", __name__)
 
 
+
+# GET /usuarios
 @usuarios_bp.route("", methods=["GET"])
 def obtener_usuarios():
+
+    autorizacion = request.headers.get("Authorization", "")
+    partes = autorizacion.split()
+
+    if len(partes) != 2 or partes[0].lower() != "bearer":
+        return jsonify({"error": "Token de acceso no proporcionado"}), 401
+
+    token = partes[1]
+
+    contenido, error, tipo_error = verificar_token(token)
+
+    if error is not None:
+
+        if tipo_error == "configuracion":
+            return jsonify({"error": "Error de autenticación"}), 500
+
+        return jsonify({"error": "Token inválido o sesión no disponible"}), 401
+
     usuarios = listar_usuarios()
+
     return jsonify(usuarios), 200
+
 
 
 @usuarios_bp.route("/<int:id_usuario>", methods=["GET"])
