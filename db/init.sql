@@ -84,3 +84,18 @@ CREATE TABLE IF NOT EXISTS usuarios (
     activo TINYINT(1) NOT NULL DEFAULT 1,
     creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+
+-- DATOS ESPECIALIDADES
+ 
+INSERT INTO especialidades (nombre, descripcion) VALUES
+('Clinica Medica', 'Atencion primaria y diagnostico general de adultos'),
+('Cardiologia', 'Diagnostico y tratamiento de enfermedades del corazon y sistema circulatorio'),
+('Pediatria', 'Atencion medica integral de ninios y adolescentes'),
+('Ginecologia', 'Salud del sistema reproductor femenino y atencion de la mujer'),
+('Psicologia', 'Evaluacion, prevencion y tratamiento de la salud mental'),
+('Traumatologia', 'Tratamiento de lesiones oseas, articulares y musculares'),
+('Dermatologia', 'Cuidado, prevencion y tratamiento de afecciones de la piel'),
+('Oftalmologia', 'Cuidado de la salud visual y enfermedades oculares');
+
+

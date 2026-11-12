@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+
+{% block title %}
+
+Especialidades Medicas
+
+{% endblock %}
+
+ 
+
+{% block content %}
+
+<div class="container bd-white">
+
+    <!-- ENCABEZADO -->
+    <div class="text-center mb-5">
+        <h1 class="fw-bold text-primary">Nuestras Especialidades Medicas</h1>
+
+        <p class="text-dark">
+            Selecciona una especialidad para consultar los profesionales disponibles y solicitar tu turno.
+        </p>
+    </div>
+
+
+    <!-- LISTADO DE ESPECIALIDADES -->
+    <div class="row g-4  ">
+
+        {% if especialidades %}
+
+            {% for esp in especialidades %}
+
+                <div class="col-md-3 col-lg-4 text-dark">
+
+                    <div class="card h-100   border-dark  rounded efecto">
+                        
+                        <a href="#"  class=" text-decoration-none" >
+
+                            <div class="card-body    text-center  border-dark rounded   ">
+
+                           
+
+                                <h4 class="card-title text-dark  "> {{ esp.nombre }}  </h4>
+
+                                <p class="card-text text-dark">
+                                    {{ esp.descripcion if esp.descripcion else
+                                    'Atencion medica especializada con profesionales capacitados.' }}
+                                </p> 
+                           
+
+                            </div>
+                        </a>
+
+                    </div>
+
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <div class="col-12">
+
+                <div class="alert alert-info text-center">
+                    No hay especialidades registradas en el sistema
+                    en este momento.
+                </div>
+
+            </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+{% endblock %}
