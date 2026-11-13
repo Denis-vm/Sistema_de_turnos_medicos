@@ -24,8 +24,8 @@ app.register_blueprint(pacientes_bp, url_prefix="/pacientes")
 app.register_blueprint(coberturas_bp, url_prefix="/coberturas")
 
 # Endpoints de especialidades y turnos
-app.register_blueprint(especialidades_bp, url_prefix=BASE_URL)
-app.register_blueprint(turnos_bp, url_prefix=BASE_URL)
+app.register_blueprint(especialidades_bp, url_prefix="/especialidades")
+app.register_blueprint(turnos_bp, url_prefix="/turnos")
 
 
 if __name__ == "__main__":

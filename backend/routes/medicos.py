@@ -1,4 +1,3 @@
-
 from flask import Blueprint, jsonify, request
 from backend.services.medicos_service import listar_medicos, obtener_medico_por_id, crear_medico, modificar_medico, eliminar_medico, listar_medicos_por_especialidad, obtener_agenda_medico
 medicos_bp = Blueprint("medicos", __name__)
@@ -89,10 +88,46 @@ def borrar_medico(id_medico):
     return jsonify({"mensaje": "Médico desactivado correctamente"}), 200
 
 
-@medicos_bp.route("/especialidad/<int:id_especialidad>", methods=["GET"])
+""" @medicos_bp.route("/especialidad/<int:id_especialidad>", methods=["GET"])
 def obtener_medicos_por_especialidad(id_especialidad):
     medicos = listar_medicos_por_especialidad(id_especialidad)
+    return jsonify(medicos), 200 """
+
+
+@medicos_bp.route("/especialidad/<int:id_especialidad>", methods=["GET"])
+def obtener_medicos_por_especialidad(id_especialidad):
+
+    id_cobertura = request.args.get("id_cobertura")
+    particular = request.args.get("particular")
+
+    # Validamos el ID de cobertura si fue enviado.
+    if id_cobertura is not None:
+        try:
+            id_cobertura = int(id_cobertura)
+
+            if id_cobertura < 1:
+                raise ValueError
+
+        except ValueError:
+            return jsonify({"error": "ID de cobertura inválido"}), 400
+
+    # Validamos el parámetro particular.
+    if particular is not None and particular not in ("true", "false"):
+        return jsonify({"error": "El parámetro particular debe ser true o false"}), 400
+
+    if id_cobertura is not None and particular == "true":
+        return jsonify({
+            "error": "No se puede enviar cobertura y particular al mismo tiempo"
+        }), 400
+
+    medicos = listar_medicos_por_especialidad(
+        id_especialidad,
+        id_cobertura=id_cobertura,
+        particular=(particular == "true")
+    )
+
     return jsonify(medicos), 200
+
 
 
 @medicos_bp.route("/<int:id_medico>/agenda", methods=["GET"])

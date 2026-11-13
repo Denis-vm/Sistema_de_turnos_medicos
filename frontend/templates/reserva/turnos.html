@@ -1,3 +1,4 @@
+
 {% extends 'base.html' %}
 
 {% block title %}
@@ -10,245 +11,517 @@
 
     <!-- ENCABEZADO -->
     <div class="text-center mb-5">
-        <h2 class="fw-bold text-primary">
-            Solicitar un turno médico
-        </h2>
-
+        <h2 class="fw-bold text-primary">Solicitar un turno médico</h2>
         <p class="text-muted">
-            Primero seleccioná una especialidad y luego completá tus datos.
+            Completá los siguientes pasos para solicitar tu turno.
         </p>
     </div>
 
-    <!-- SECCION DE ESPECIALIDADES -->
-    <section class="mb-5">
-
-        <h3 class="fw-bold mb-4">
-            1. Seleccioná una especialidad
-        </h3>
-
-        <div class="row g-4">
-            {% for esp in especialidades %}
-                <div class="col-12 col-md-6 col-lg-3">
-                    <div class="card h-100 shadow-sm especialidad-card">
-                        <div class="card-body text-center">
-                            <h5 class="card-title text-primary">
-                                {{ esp.nombre }}
-                            </h5>
-                            <p class="card-text text-muted">
-                                {{ esp.descripcion }}
-                            </p>
-                            <button
-                                type="button"
-                                class="btn btn-outline-primary btn-agendar"
-                                data-id="{{ esp.id }}"
-                                data-nombre="{{ esp.nombre }}">
-                                Agendar turno
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-            {% else %}
-
-                <div class="col-12">
-                    <div class="alert alert-info text-center">
-                        No hay especialidades disponibles.
-                    </div>
-                </div>
-
-            {% endfor %}
-
-        </div>
-
-    </section>
-
-    <hr class="my-5">
-
-    <!-- SECCION DE DATOS DEL PACIENTE -->
-    <section>
-
-        <h3 class="fw-bold mb-3">
-            2. Datos del paciente
-        </h3>
-
-        <div class="alert alert-info" id="mensaje-especialidad">
-            Primero seleccioná una especialidad para habilitar el formulario.
-        </div>
-        <div class="mb-4">
-            <strong>Especialidad seleccionada:</strong>
-
-            <span id="especialidad-seleccionada">
-                Ninguna
+    <!-- INDICADOR DE PASOS -->
+    <div class="d-flex justify-content-center gap-2 mb-5">
+        {% for numero in [1, 2, 3, 4] %}
+            <span class="badge rounded-pill
+                {% if etapa == numero %}bg-primary
+                {% elif etapa > numero %}bg-success
+                {% else %}bg-secondary{% endif %}">
+                Paso {{ numero }}
             </span>
-        </div>
+        {% endfor %}
+    </div>
 
-        <div class="card shadow border-0">
-            <div class="card-body p-4 p-md-5">
-                <!-- FORMULARIO -->
-                <form id="formulario-paciente">
-                    <!-- ID DE ESPECIALIDAD -->
-                    <input
-                        type="hidden"
-                        id="id_especialidad"
-                        name="id_especialidad"
-                    >
-                    <!-- DNI -->
-                    <div class="mb-3">
-                        <label for="dni" class="form-label">
-                            DNI
-                        </label>
-                        <input
-                            type="text"
-                            class="form-control"
-                            id="dni"
-                            name="dni"
-                            maxlength="20"
-                            placeholder="Ingresá tu DNI"
-                            required
-                            disabled >
-                    </div>
-                    <!-- NOMBRE Y APELLIDO -->
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="nombre" class="form-label">
-                                Nombre
-                            </label>
-                            <input
-                                type="text"
-                                class="form-control"
-                                id="nombre"
-                                name="nombre"
-                                maxlength="75"
-                                placeholder="Tu nombre"
-                                required
-                                disabled >
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label for="apellido" class="form-label">
-                                Apellido
-                            </label>
-                            <input
-                                type="text"
-                                class="form-control"
-                                id="apellido"
-                                name="apellido"
-                                maxlength="75"
-                                placeholder="Tu apellido"
-                                required
-                                disabled >
-                        </div>
-                    </div>
-                    <!-- FECHA DE NACIMIENTO -->
-                    <div class="mb-3">
-                        <label for="fecha_nacimiento" class="form-label">
-                            Fecha de nacimiento
-                        </label>
-                        <input
-                            type="date"
-                            class="form-control"
-                            id="fecha_nacimiento"
-                            name="fecha_nacimiento"
-                            required
-                            disabled >
-                    </div>
-                    <!-- EMAIL -->
-                    <div class="mb-3">
-                        <label for="email" class="form-label">
-                            Correo electrónico
-                        </label>
-                        <input
-                            type="email"
-                            class="form-control"
-                            id="email"
-                            name="email"
-                            maxlength="150"
-                            placeholder="ejemplo@correo.com"
-                            required
-                            disabled >
-                    </div>
-                    <!-- TELEFONO -->
-                    <div class="mb-4">
-                        <label for="telefono" class="form-label">
-                            Teléfono
-                        </label>
-                        <input
-                            type="tel"
-                            class="form-control"
-                            id="telefono"
-                            name="telefono"
-                            maxlength="30"
-                            placeholder="Ingresá tu teléfono"
-                            disabled>
-                    </div>  
-                    <!-- COBERTURA MEDICA -->
-                    <div class="mb-4">
-                        <label class="form-label fw-bold">
-                            ¿Tenés cobertura médica?
-                        </label>
-                        <div class="d-flex gap-4">
-                            <div class="form-check">
-                                <input
-                                    class="form-check-input"
-                                    type="radio"
-                                    name="tiene_cobertura"
-                                    id="cobertura_si"
-                                    value="si"
-                                    disabled >
-                                <label class="form-check-label" for="cobertura_si">
-                                    Sí
-                                </label>
-                            </div>
-                            <div class="form-check">
-                                <input
-                                    class="form-check-input"
-                                    type="radio"
-                                    name="tiene_cobertura"
-                                    id="cobertura_no"
-                                    value="no"
-                                    disabled >
-                                <label class="form-check-label" for="cobertura_no">
-                                    No
-                                </label>
+    <!-- ===================================== -->
+    <!-- PASO 1: ELEGIR ESPECIALIDAD            -->
+    <!-- ===================================== -->
+
+    {% if etapa == 1 %}
+
+        <section>
+            <h3 class="fw-bold mb-4">
+                1. Seleccioná una especialidad
+            </h3>
+
+            <div class="row g-4">
+
+                {% for esp in especialidades %}
+
+                    <div class="col-12 col-md-6 col-lg-3">
+                        <div class="card h-100 shadow-sm">
+                            <div class="card-body text-center">
+
+                                <h5 class="card-title text-primary">
+                                    {{ esp.nombre }}
+                                </h5>
+
+                                <p class="card-text text-muted">
+                                    {{ esp.descripcion }}
+                                </p>
+
+                                <form method="POST"
+                                      action="{{ url_for('solicitar_turno') }}">
+
+                                    <input type="hidden"
+                                           name="id_especialidad"
+                                           value="{{ esp.id }}">
+
+                                    <input type="hidden"
+                                           name="accion"
+                                           value="continuar_especialidad">
+
+                                    <button type="submit"
+                                            class="btn btn-outline-primary w-100">
+                                        Seleccionar
+                                    </button>
+
+                                </form>
+
                             </div>
                         </div>
                     </div>
-                    <!-- SELECCION DE COBERTURA -->
-                    <div class="mb-4">
-                        <label for="id_cobertura" class="form-label">
-                            Seleccioná tu cobertura médica
-                        </label>
-                        <select
-                            class="form-select"
-                            id="id_cobertura"
-                            name="id_cobertura"
-                            disabled >
-                            <option value="">
-                                Primero indicá si tenés cobertura
-                            </option>
-                            <option value="1">OSDE</option>
-                            <option value="2">Swiss Medical</option>
-                            <option value="3">Galeno</option>
-                            <option value="4">PAMI</option>
-                        </select>
-                        <div class="form-text">
-                            Si no tenés cobertura, podrás solicitar el turno como particular.
+
+                {% else %}
+
+                    <div class="col-12">
+                        <div class="alert alert-info text-center">
+                            No hay especialidades disponibles.
                         </div>
                     </div>
-                    <!-- BOTON CONTINUAR -->
-                    <div class="text-end">
-                        <button
-                            type="submit"
-                            id="btn-continuar"
-                            class="btn btn-primary"
-                            disabled>
-                            Continuar
-                        </button>
-                    </div>
-                </form>
+
+                {% endfor %}
+
             </div>
-        </div>
+        </section>
 
-    </section>
+
+    <!-- ===================================== -->
+    <!-- PASO 2: DATOS DEL PACIENTE             -->
+    <!-- ===================================== -->
+
+    {% elif etapa == 2 %}
+
+        <section>
+            <h3 class="fw-bold mb-4">
+                2. Completá tus datos personales
+            </h3>
+
+            <div class="card shadow border-0">
+                <div class="card-body p-4 p-md-5">
+
+                    <form method="POST"
+                          action="{{ url_for('solicitar_turno') }}">
+
+                        <!-- ESPECIALIDAD SELECCIONADA -->
+                        <input type="hidden"
+                               name="id_especialidad"
+                               value="{{ datos_paciente.get('id_especialidad', '') }}">
+
+                        <!-- DNI -->
+                        <div class="mb-3">
+                            <label for="dni" class="form-label">DNI</label>
+                            <input type="text"
+                                   class="form-control"
+                                   id="dni"
+                                   name="dni"
+                                   maxlength="20"
+                                   placeholder="Ingresá tu DNI"
+                                   value="{{ datos_paciente.get('dni', '') }}"
+                                   required>
+                        </div>
+
+                        <!-- NOMBRE Y APELLIDO -->
+                        <div class="row">
+
+                            <div class="col-md-6 mb-3">
+                                <label for="nombre" class="form-label">
+                                    Nombre
+                                </label>
+                                <input type="text"
+                                       class="form-control"
+                                       id="nombre"
+                                       name="nombre"
+                                       maxlength="75"
+                                       value="{{ datos_paciente.get('nombre', '') }}"
+                                       required>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label for="apellido" class="form-label">
+                                    Apellido
+                                </label>
+                                <input type="text"
+                                       class="form-control"
+                                       id="apellido"
+                                       name="apellido"
+                                       maxlength="75"
+                                       value="{{ datos_paciente.get('apellido', '') }}"
+                                       required>
+                            </div>
+
+                        </div>
+
+                        <!-- FECHA DE NACIMIENTO -->
+                        <div class="mb-3">
+                            <label for="fecha_nacimiento" class="form-label">
+                                Fecha de nacimiento
+                            </label>
+                            <input type="date"
+                                   class="form-control"
+                                   id="fecha_nacimiento"
+                                   name="fecha_nacimiento"
+                                   value="{{ datos_paciente.get('fecha_nacimiento', '') }}"
+                                   required>
+                        </div>
+
+                        <!-- EMAIL -->
+                        <div class="mb-3">
+                            <label for="email" class="form-label">
+                                Correo electrónico
+                            </label>
+                            <input type="email"
+                                   class="form-control"
+                                   id="email"
+                                   name="email"
+                                   maxlength="150"
+                                   placeholder="ejemplo@correo.com"
+                                   value="{{ datos_paciente.get('email', '') }}"
+                                   required>
+                        </div>
+
+                        <!-- TELEFONO -->
+                        <div class="mb-4">
+                            <label for="telefono" class="form-label">
+                                Teléfono
+                            </label>
+                            <input type="tel"
+                                   class="form-control"
+                                   id="telefono"
+                                   name="telefono"
+                                   maxlength="30"
+                                   placeholder="Ingresá tu teléfono"
+                                   value="{{ datos_paciente.get('telefono', '') }}">
+                        </div>
+
+                        <!-- COBERTURA MEDICA -->
+                        <div class="mb-4">
+
+                            <label class="form-label fw-bold">
+                                ¿Tenés cobertura médica?
+                            </label>
+
+                            <div class="d-flex gap-4">
+
+                                <div class="form-check">
+                                    <input class="form-check-input"
+                                           type="radio"
+                                           name="tiene_cobertura"
+                                           id="cobertura_si"
+                                           value="si"
+                                           {% if datos_paciente.get('tiene_cobertura') == 'si' %}checked{% endif %}
+                                           required>
+
+                                    <label class="form-check-label"
+                                           for="cobertura_si">
+                                        Sí
+                                    </label>
+                                </div>
+
+                                <div class="form-check">
+                                    <input class="form-check-input"
+                                           type="radio"
+                                           name="tiene_cobertura"
+                                           id="cobertura_no"
+                                           value="no"
+                                           {% if datos_paciente.get('tiene_cobertura') == 'no' %}checked{% endif %}
+                                           required>
+
+                                    <label class="form-check-label"
+                                           for="cobertura_no">
+                                        No
+                                    </label>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <!-- SELECCION DE COBERTURA -->
+                        <div class="mb-4">
+
+                            <label for="id_cobertura" class="form-label">
+                                Seleccioná tu cobertura médica
+                            </label>
+
+                            <select class="form-select"
+                                    id="id_cobertura"
+                                    name="id_cobertura"
+                                    {% if datos_paciente.get('tiene_cobertura') == 'si' %}required{% endif %}
+                                    {% if datos_paciente.get('tiene_cobertura') != 'si' %}disabled{% endif %}>
+
+                                <option value="">
+                                    Seleccioná tu cobertura médica
+                                </option>
+
+                                {% for cobertura in coberturas %}
+                                    <option value="{{ cobertura.id }}"
+                                        {% if datos_paciente.get('id_cobertura')|string == cobertura.id|string %}selected{% endif %}>
+                                        {{ cobertura.nombre }}
+                                    </option>
+                                {% else %}
+                                    <option value="" disabled>
+                                        No hay coberturas disponibles
+                                    </option>
+                                {% endfor %}
+
+                            </select>
+
+                            <div class="form-text">
+                                Si no tenés cobertura, podrás solicitar el turno
+                                como particular.
+                            </div>
+
+                        </div>
+
+                        <!-- BOTONES -->
+                        <div class="d-flex justify-content-between">
+
+                            <button type="submit"
+                                    name="accion"
+                                    value="volver_especialidad"
+                                    formnovalidate
+                                    class="btn btn-outline-secondary">
+                                ← Volver
+                            </button>
+
+                            <button type="submit"
+                                    name="accion"
+                                    value="buscar_medicos"
+                                    class="btn btn-primary">
+                                Continuar
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+            </div>
+
+        </section>
+
+
+    <!-- ===================================== -->
+    <!-- PASO 3: ELEGIR MEDICO                  -->
+    <!-- ===================================== -->
+
+    {% elif etapa == 3 %}
+
+        <section>
+            <h3 class="fw-bold mb-4">
+                3. Seleccioná un médico
+            </h3>
+
+            <p class="text-muted">
+                Estos son los médicos disponibles según la especialidad
+                y cobertura seleccionadas.
+            </p>
+
+            <div class="row g-4">
+
+                {% for medico in medicos %}
+
+                    <div class="col-12 col-md-6 col-lg-4">
+                        <div class="card h-100 shadow-sm">
+
+                            <div class="card-body">
+
+                                <h5 class="card-title text-primary">
+                                    Dr. {{ medico.nombre }} {{ medico.apellido }}
+                                </h5>
+
+                                <p class="card-text text-muted">
+                                    Matrícula: {{ medico.matricula }}
+                                </p>
+
+                                <form method="POST"
+                                      action="{{ url_for('solicitar_turno') }}">
+
+                                    {% for campo, valor in datos_paciente.items() %}
+                                        <input type="hidden"
+                                               name="{{ campo }}"
+                                               value="{{ valor }}">
+                                    {% endfor %}
+
+                                    <input type="hidden"
+                                           name="id_medico"
+                                           value="{{ medico.id }}">
+
+                                    <button type="submit"
+                                            name="accion"
+                                            value="elegir_medico"
+                                            class="btn btn-outline-primary w-100">
+                                        Seleccionar médico
+                                    </button>
+
+                                </form>
+
+                            </div>
+                        </div>
+                    </div>
+
+                {% else %}
+
+                    <div class="col-12">
+                        <div class="alert alert-warning text-center">
+                            No hay médicos disponibles para la especialidad
+                            y cobertura seleccionadas.
+                        </div>
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+            <!-- VOLVER A DATOS DEL PACIENTE -->
+            <form method="POST"
+                  action="{{ url_for('solicitar_turno') }}"
+                  class="mt-4">
+
+                {% for campo, valor in datos_paciente.items() %}
+                    <input type="hidden"
+                           name="{{ campo }}"
+                           value="{{ valor }}">
+                {% endfor %}
+
+                <button type="submit"
+                        name="accion"
+                        value="volver_datos"
+                        class="btn btn-outline-secondary">
+                    ← Volver
+                </button>
+
+            </form>
+
+        </section>
+
+
+    <!-- ===================================== -->
+    <!-- PASO 4: ELEGIR FECHA Y HORARIO         -->
+    <!-- ===================================== -->
+
+    {% elif etapa == 4 %}
+
+        <section>
+
+            <h3 class="fw-bold mb-4">
+                4. Seleccioná el día y horario
+            </h3>
+
+            <div class="card shadow border-0">
+                <div class="card-body p-4">
+
+                    <form method="POST"
+                          action="{{ url_for('solicitar_turno') }}">
+
+                        {% for campo, valor in datos_paciente.items() %}
+                            {% if campo not in ['accion', 'fecha', 'id_medico'] %}
+                                <input type="hidden"
+                                       name="{{ campo }}"
+                                       value="{{ valor }}">
+                            {% endif %}
+                        {% endfor %}
+
+                        <input type="hidden"
+                               name="id_medico"
+                               value="{{ id_medico }}">
+
+                        <input type="hidden"
+                               name="accion"
+                               value="buscar_horarios">
+
+                        <div class="mb-4">
+                            <label for="fecha" class="form-label fw-bold">
+                                Seleccioná una fecha
+                            </label>
+
+                            <input type="date"
+                                   class="form-control"
+                                   id="fecha"
+                                   name="fecha"
+                                   value="{{ fecha or '' }}"
+                                   min="{{ fecha or '' }}"
+                                   required>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">
+                            Buscar horarios disponibles
+                        </button>
+
+                    </form>
+
+                    {% if fecha %}
+
+                        <hr class="my-4">
+
+                        <h5 class="fw-bold mb-3">
+                            Horarios disponibles
+                        </h5>
+
+                        {% if horarios %}
+
+                            <div class="row g-3">
+
+                                {% for horario in horarios %}
+
+                                    <div class="col-6 col-md-3">
+                                        <div class="border rounded p-3 text-center">
+                                            <span class="fw-bold">
+                                                {{ horario.hora }}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                {% endfor %}
+
+                            </div>
+
+                        {% else %}
+
+                            <div class="alert alert-warning">
+                                No hay horarios disponibles para la fecha
+                                seleccionada. Probá con otro día.
+                            </div>
+
+                        {% endif %}
+
+                    {% endif %}
+
+                    <!-- VOLVER A ELEGIR MEDICO -->
+                    <form method="POST"
+                          action="{{ url_for('solicitar_turno') }}"
+                          class="mt-4">
+
+                        {% for campo, valor in datos_paciente.items() %}
+                            {% if campo != 'accion' %}
+                                <input type="hidden"
+                                       name="{{ campo }}"
+                                       value="{{ valor }}">
+                            {% endif %}
+                        {% endfor %}
+
+                        <button type="submit"
+                                name="accion"
+                                value="volver_medicos"
+                                formnovalidate
+                                class="btn btn-outline-secondary">
+                            ← Volver
+                        </button>
+
+                    </form>
+
+                </div>
+            </div>
+
+        </section>
+
+    {% endif %}
 
 </div>
 

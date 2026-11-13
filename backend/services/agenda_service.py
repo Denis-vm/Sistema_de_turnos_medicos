@@ -1,6 +1,5 @@
-
 from backend.db import get_connection
-
+from datetime import datetime, date, timedelta
 
 def listar_agendas():
     conexion = get_connection()
@@ -137,3 +136,88 @@ def modificar_agenda(id_agenda, datos):
 
     cursor.close()
     conexion.close()
+
+#
+def obtener_disponibilidad_medico(id_medico, fecha):
+    conexion = get_connection()
+    cursor = conexion.cursor(dictionary=True)
+
+    # Convertimos el número del día en su nombre en español.
+    dias_semana = [
+        "Lunes",
+        "Martes",
+        "Miercoles",
+        "Jueves",
+        "Viernes",
+        "Sabado",
+        "Domingo"
+    ]
+
+    dia_semana = dias_semana[fecha.weekday()]
+
+    # Buscamos las agendas del médico para ese día.
+    consulta_agenda = """
+        SELECT id, hora_inicio, hora_fin, duracion_turno, id_consultorio
+        FROM agenda
+        WHERE id_medico = %s
+          AND dia_semana = %s
+        ORDER BY hora_inicio
+    """
+
+    cursor.execute(consulta_agenda, (id_medico, dia_semana))
+    agendas = cursor.fetchall()
+
+    # Buscamos los turnos que ya ocupan horarios de ese médico.
+    consulta_turnos = """
+        SELECT fecha_hora
+        FROM turnos
+        WHERE id_medico = %s
+          AND DATE(fecha_hora) = %s
+          AND estado IN ('reservado', 'confirmado', 'atendido', 'ausente')
+    """
+
+    cursor.execute(consulta_turnos, (id_medico, fecha))
+    turnos_ocupados = cursor.fetchall()
+
+    # Guardamos las horas ocupadas para compararlas.
+    horas_ocupadas = {
+        turno["fecha_hora"].strftime("%H:%M:%S")
+        for turno in turnos_ocupados
+    }
+
+    horarios_disponibles = []
+
+    for agenda in agendas:
+
+        hora_inicio = agenda["hora_inicio"]
+        hora_fin = agenda["hora_fin"]
+        duracion = agenda["duracion_turno"]
+
+        # Generamos horarios según la duración definida por el médico.
+        horario_actual = datetime.strptime(str(hora_inicio), "%H:%M:%S")
+        horario_fin = datetime.strptime(str(hora_fin), "%H:%M:%S")
+
+        while horario_actual + timedelta(minutes=duracion) <= horario_fin:
+
+            hora = horario_actual.strftime("%H:%M:%S")
+
+            if hora not in horas_ocupadas:
+
+                fecha_hora = datetime.combine(
+                    fecha,
+                    horario_actual.time()
+                )
+
+                horarios_disponibles.append({
+                    "fecha_hora": fecha_hora.strftime("%Y-%m-%d %H:%M:%S"),
+                    "hora": horario_actual.strftime("%H:%M"),
+                    "id_agenda": agenda["id"],
+                    "id_consultorio": agenda["id_consultorio"]
+                })
+
+            horario_actual += timedelta(minutes=duracion)
+
+    cursor.close()
+    conexion.close()
+
+    return horarios_disponibles

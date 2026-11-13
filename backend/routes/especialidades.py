@@ -9,7 +9,7 @@ especialidades_bp = Blueprint('especialidades', __name__)
 
 # OBTENER TODAS LAS ESPECIALIDADES 
  
-@especialidades_bp.route('/especialidades', methods=['GET'])
+@especialidades_bp.route('/', methods=['GET'])
 def get_especialidades():
     try:
         especialidades = obtener_todas_las_especialidades()
@@ -24,7 +24,7 @@ def get_especialidades():
 
 # CREAR UNA ESPECIALIDAD 
  
-@especialidades_bp.route('/especialidades', methods=['POST'])
+@especialidades_bp.route('/', methods=['POST'])
 def post_especialidad():
 
     data = request.get_json()

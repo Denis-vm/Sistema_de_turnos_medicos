@@ -1,4 +1,3 @@
-
 from datetime import datetime
 from flask import Blueprint, jsonify, request
 
@@ -8,7 +7,8 @@ from backend.services.agenda_service import (
     existe_consultorio,
     crear_agenda,
     hay_superposicion,
-    modificar_agenda
+    modificar_agenda,
+    obtener_disponibilidad_medico
 )
 
 from backend.services.medicos_service import obtener_medico_por_id
@@ -170,3 +170,39 @@ def actualizar_agenda(id_agenda):
     modificar_agenda(id_agenda, datos)
 
     return jsonify({"mensaje": "Agenda actualizada correctamente"}), 200
+
+
+#Consulta de disponibilidad de un médico para una fecha específica
+@agenda_bp.route("/medico/<int:id_medico>/disponibilidad", methods=["GET"])
+def consultar_disponibilidad(id_medico):
+
+    fecha_texto = request.args.get("fecha")
+
+    # Comprobamos que se haya enviado una fecha.
+    if not fecha_texto:
+        return jsonify({
+            "error": "Tenés que indicar una fecha"
+        }), 400
+
+    # Comprobamos que tenga el formato correcto.
+    try:
+        fecha = datetime.strptime(fecha_texto, "%Y-%m-%d").date()
+    except ValueError:
+        return jsonify({
+            "error": "La fecha debe tener el formato YYYY-MM-DD"
+        }), 400
+
+    try:
+        horarios = obtener_disponibilidad_medico(id_medico, fecha)
+
+        return jsonify({
+            "id_medico": id_medico,
+            "fecha": fecha_texto,
+            "horarios_disponibles": horarios
+        }), 200
+
+    except Exception as e:
+        return jsonify({
+            "error": "Error al consultar la disponibilidad",
+            "detalle": str(e)
+        }), 500
