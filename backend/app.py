@@ -1,4 +1,5 @@
-from flask import Flask, jsonify
+
+from flask import Flask
 
 from backend.constants import BASE_URL
 
@@ -9,7 +10,8 @@ from backend.routes.agenda import agenda_bp
 from backend.routes.especialidades import especialidades_bp
 from backend.routes.turnos import turnos_bp
 from backend.routes.autenticacion import autenticacion_bp
-
+from backend.routes.coberturas import coberturas_bp
+from backend.routes.Consultorios import consultorios_bp
 
 app = Flask(__name__)
 
@@ -27,6 +29,12 @@ app.register_blueprint(turnos_bp, url_prefix=BASE_URL)
 
 # Endpoints de autenticación: login, renovación de token y logout
 app.register_blueprint(autenticacion_bp, url_prefix="/auth")
+
+# Endpoints de coberturas
+app.register_blueprint(coberturas_bp, url_prefix="/coberturas")
+
+# Endpoints de consultorios
+app.register_blueprint(consultorios_bp, url_prefix=BASE_URL)
 
 
 if __name__ == "__main__":
