@@ -17,6 +17,10 @@ from backend.services.medicos_service import obtener_medico_por_id
 agenda_bp = Blueprint("agenda", __name__)
 
 
+# Formato que vamos a utilizar para las fechas y horas.
+FORMATO_FECHA_HORA = "%Y-%m-%d %H:%M:%S"
+
+
 # GET /agenda
 @agenda_bp.route("", methods=["GET"])
 def obtener_agendas():
@@ -35,7 +39,6 @@ def obtener_agenda(id_agenda):
     return jsonify(agenda), 200
 
 
-
 # POST /agenda
 @agenda_bp.route("", methods=["POST"])
 def registrar_agenda():
@@ -44,54 +47,73 @@ def registrar_agenda():
     if not isinstance(datos, dict):
         return jsonify({"error": "Debes enviar un JSON válido"}), 400
 
-    campos = ["dia_semana", "hora_inicio", "hora_fin",
-              "duracion_turno", "id_medico", "id_consultorio"]
+    # Comprobar que estén todos los campos obligatorios.
+    campos = [
+        "fecha_hora_inicio",
+        "fecha_hora_fin",
+        "duracion_turno",
+        "id_medico",
+        "id_consultorio"
+    ]
 
     for campo in campos:
         if campo not in datos:
             return jsonify({"error": f"Falta el campo {campo}"}), 400
 
-    dias_validos = ["Lunes", "Martes", "Miercoles", "Jueves",
-                    "Viernes", "Sabado", "Domingo"]
-
-    if datos["dia_semana"] not in dias_validos:
-        return jsonify({"error": "Día de semana inválido"}), 400
-
+    # Validar los campos numéricos.
     for campo in ["duracion_turno", "id_medico", "id_consultorio"]:
         if type(datos[campo]) is not int or datos[campo] < 1:
             return jsonify({"error": f"Valor inválido para {campo}"}), 400
 
+    # Validar las fechas y horas.
     try:
-        inicio = datetime.strptime(datos["hora_inicio"], "%H:%M")
-        fin = datetime.strptime(datos["hora_fin"], "%H:%M")
+        inicio = datetime.strptime(
+            datos["fecha_hora_inicio"],
+            FORMATO_FECHA_HORA
+        )
+
+        fin = datetime.strptime(
+            datos["fecha_hora_fin"],
+            FORMATO_FECHA_HORA
+        )
+
     except (ValueError, TypeError):
-        return jsonify({"error": "Horario inválido. Usar HH:MM"}), 400
+        return jsonify({
+            "error": "Fecha u horario inválido. Usar YYYY-MM-DD HH:MM:SS"
+        }), 400
 
     if inicio >= fin:
-        return jsonify({"error": "La hora de inicio debe ser anterior a la de fin"}), 400
+        return jsonify({
+            "error": "La fecha y hora de inicio debe ser anterior al final"
+        }), 400
 
-    hora_inicio = inicio.strftime("%H:%M:%S")
-    hora_fin = fin.strftime("%H:%M:%S")
-
+    # Comprobar que el médico exista.
     if obtener_medico_por_id(datos["id_medico"]) is None:
-        return jsonify({"error": "Médico no encontrado o inactivo"}), 404
+        return jsonify({
+            "error": "Médico no encontrado o inactivo"
+        }), 404
 
+    # Comprobar que el consultorio exista.
     if not existe_consultorio(datos["id_consultorio"]):
-        return jsonify({"error": "Consultorio no encontrado"}), 404
+        return jsonify({
+            "error": "Consultorio no encontrado"
+        }), 404
 
+    # Comprobar que no existan horarios superpuestos.
     if hay_superposicion(
-        datos["dia_semana"],
-        hora_inicio,
-        hora_fin,
+        datos["fecha_hora_inicio"],
+        datos["fecha_hora_fin"],
         datos["id_medico"],
         datos["id_consultorio"]
     ):
-        return jsonify({"error": "Existe una superposición de horarios"}), 409
+        return jsonify({
+            "error": "Existe una superposición de horarios"
+        }), 409
 
+    # Crear la agenda.
     id_nuevo = crear_agenda(
-        datos["dia_semana"],
-        hora_inicio,
-        hora_fin,
+        datos["fecha_hora_inicio"],
+        datos["fecha_hora_fin"],
         datos["duracion_turno"],
         datos["id_medico"],
         datos["id_consultorio"]
@@ -109,88 +131,139 @@ def actualizar_agenda(id_agenda):
     datos = request.get_json(silent=True)
 
     if not isinstance(datos, dict) or not datos:
-        return jsonify({"error": "Debes enviar datos para modificar"}), 400
+        return jsonify({
+            "error": "Debes enviar datos para modificar"
+        }), 400
 
+    # Comprobar que la agenda exista.
     agenda_actual = obtener_agenda_por_id(id_agenda)
 
     if agenda_actual is None:
         return jsonify({"error": "Agenda no encontrada"}), 404
 
-    campos = ["dia_semana", "hora_inicio", "hora_fin",
-              "duracion_turno", "id_medico", "id_consultorio"]
+    # Campos que se pueden modificar.
+    campos = [
+        "fecha_hora_inicio",
+        "fecha_hora_fin",
+        "duracion_turno",
+        "id_medico",
+        "id_consultorio"
+    ]
 
     for campo in datos:
         if campo not in campos:
-            return jsonify({"error": f"Campo no permitido: {campo}"}), 400
+            return jsonify({
+                "error": f"Campo no permitido: {campo}"
+            }), 400
 
-    # Validar el día de la semana
-    dias_validos = ["Lunes", "Martes", "Miercoles", "Jueves",
-                    "Viernes", "Sabado", "Domingo"]
-
-    if "dia_semana" in datos:
-        if datos["dia_semana"] not in dias_validos:
-            return jsonify({"error": "Día de semana inválido"}), 400
-
-    # Validar los campos numericos
+    # Validar campos numéricos.
     for campo in ["duracion_turno", "id_medico", "id_consultorio"]:
         if campo in datos:
             if type(datos[campo]) is not int or datos[campo] < 1:
-                return jsonify({"error": f"Valor inválido para {campo}"}), 400
+                return jsonify({
+                    "error": f"Valor inválido para {campo}"
+                }), 400
 
-    # Validar los horarios recibidos
-    for campo in ["hora_inicio", "hora_fin"]:
-        if campo in datos:
-            try:
-                hora = datetime.strptime(datos[campo], "%H:%M")
-                datos[campo] = hora.strftime("%H:%M:%S")
-            except (ValueError, TypeError):
-                return jsonify({"error": "Horario inválido. Usar HH:MM"}), 400
+    # Combinar los datos actuales con los nuevos.
+    inicio_texto = datos.get(
+        "fecha_hora_inicio",
+        agenda_actual["fecha_hora_inicio"]
+    )
 
-    # Combinar los datos actuales con los nuevos
-    dia = datos.get("dia_semana", agenda_actual["dia_semana"])
-    inicio = datos.get("hora_inicio", agenda_actual["hora_inicio"])
-    fin = datos.get("hora_fin", agenda_actual["hora_fin"])
-    id_medico = datos.get("id_medico", agenda_actual["id_medico"])
-    id_consultorio = datos.get("id_consultorio", agenda_actual["id_consultorio"])
+    fin_texto = datos.get(
+        "fecha_hora_fin",
+        agenda_actual["fecha_hora_fin"]
+    )
+
+    id_medico = datos.get(
+        "id_medico",
+        agenda_actual["id_medico"]
+    )
+
+    id_consultorio = datos.get(
+        "id_consultorio",
+        agenda_actual["id_consultorio"]
+    )
+
+    # Validar las fechas completas.
+    try:
+        inicio = datetime.strptime(inicio_texto, FORMATO_FECHA_HORA)
+        fin = datetime.strptime(fin_texto, FORMATO_FECHA_HORA)
+
+    except (ValueError, TypeError):
+        return jsonify({
+            "error": "Fecha u horario inválido. Usar YYYY-MM-DD HH:MM:SS"
+        }), 400
 
     if inicio >= fin:
-        return jsonify({"error": "La hora de inicio debe ser anterior a la de fin"}), 400
+        return jsonify({
+            "error": "La fecha y hora de inicio debe ser anterior al final"
+        }), 400
 
-    # Comprobar médico y consultorio
+    # Normalizar los valores recibidos.
+    if "fecha_hora_inicio" in datos:
+        datos["fecha_hora_inicio"] = inicio.strftime(FORMATO_FECHA_HORA)
+
+    if "fecha_hora_fin" in datos:
+        datos["fecha_hora_fin"] = fin.strftime(FORMATO_FECHA_HORA)
+
+    # Comprobar que el médico exista.
     if obtener_medico_por_id(id_medico) is None:
-        return jsonify({"error": "Médico no encontrado o inactivo"}), 404
+        return jsonify({
+            "error": "Médico no encontrado o inactivo"
+        }), 404
 
+    # Comprobar que el consultorio exista.
     if not existe_consultorio(id_consultorio):
-        return jsonify({"error": "Consultorio no encontrado"}), 404
+        return jsonify({
+            "error": "Consultorio no encontrado"
+        }), 404
 
-    # Comprobar que no existan horarios superpuestos
-    if hay_superposicion(dia, inicio, fin, id_medico, id_consultorio, id_agenda):
-        return jsonify({"error": "Existe una superposición de horarios"}), 409
+    # Comprobar superposiciones, excluyendo la agenda actual.
+    if hay_superposicion(
+        inicio_texto,
+        fin_texto,
+        id_medico,
+        id_consultorio,
+        id_agenda
+    ):
+        return jsonify({
+            "error": "Existe una superposición de horarios"
+        }), 409
 
     modificar_agenda(id_agenda, datos)
 
-    return jsonify({"mensaje": "Agenda actualizada correctamente"}), 200
+    return jsonify({
+        "mensaje": "Agenda actualizada correctamente"
+    }), 200
 
 
-#Consulta de disponibilidad de un médico para una fecha específica
+# GET /agenda/medico/{id_medico}/disponibilidad?fecha=YYYY-MM-DD
 @agenda_bp.route("/medico/<int:id_medico>/disponibilidad", methods=["GET"])
 def consultar_disponibilidad(id_medico):
 
     fecha_texto = request.args.get("fecha")
 
-    # Comprobamos que se haya enviado una fecha.
     if not fecha_texto:
         return jsonify({
             "error": "Tenés que indicar una fecha"
         }), 400
 
-    # Comprobamos que tenga el formato correcto.
     try:
-        fecha = datetime.strptime(fecha_texto, "%Y-%m-%d").date()
+        fecha = datetime.strptime(
+            fecha_texto,
+            "%Y-%m-%d"
+        ).date()
+
     except ValueError:
         return jsonify({
             "error": "La fecha debe tener el formato YYYY-MM-DD"
         }), 400
+
+    if obtener_medico_por_id(id_medico) is None:
+        return jsonify({
+            "error": "Médico no encontrado o inactivo"
+        }), 404
 
     try:
         horarios = obtener_disponibilidad_medico(id_medico, fecha)
@@ -201,8 +274,8 @@ def consultar_disponibilidad(id_medico):
             "horarios_disponibles": horarios
         }), 200
 
-    except Exception as e:
+    except Exception as error:
         return jsonify({
             "error": "Error al consultar la disponibilidad",
-            "detalle": str(e)
+            "detalle": str(error)
         }), 500

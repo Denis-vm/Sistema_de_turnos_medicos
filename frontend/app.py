@@ -1,100 +1,23 @@
-import requests
+from datetime import datetime
 
+import requests
 from flask import Flask, render_template, request
+
+from frontend.api import (
+    obtener_especialidades,
+    obtener_coberturas,
+    obtener_medicos,
+    obtener_disponibilidad,
+    obtener_agenda_disponible,
+    enviar_turno
+)
 
 
 app = Flask(__name__)
 
-# URL BASE DE LA API REST DEL BACKEND
-API_URL = 'http://localhost:5001'
-    
-
-# Especialidades
-def obtener_especialidades():
-
-    try:
-        response = requests.get(
-            f'{API_URL}/especialidades',
-            timeout=5
-        )
-
-        response.raise_for_status()
-
-        return response.json()
-
-    except requests.RequestException as error:
-        print(f'Error al consultar especialidades: {error}')
-        return []
-
-
-# Coberturas
-def obtener_coberturas():
-
-    try:
-        response = requests.get(
-            f'{API_URL}/coberturas/',
-            timeout=5
-        )
-
-        response.raise_for_status()
-
-        return response.json()
-
-    except requests.RequestException as error:
-        print(f'Error al consultar coberturas: {error}')
-        return []
-
-
-# Médicos según especialidad y cobertura
-def obtener_medicos(id_especialidad, id_cobertura=None, particular=False):
-
-    try:
-
-        parametros = {}
-
-        if id_cobertura is not None:
-            parametros['id_cobertura'] = id_cobertura
-
-        elif particular:
-            parametros['particular'] = 'true'
-
-        response = requests.get(
-            f'{API_URL}/medicos/especialidad/{id_especialidad}',
-            params=parametros,
-            timeout=5
-        )
-
-        response.raise_for_status()
-
-        return response.json()
-
-    except requests.RequestException as error:
-        print(f'Error al consultar médicos: {error}')
-        return []
-
-
-# Disponibilidad de un médico para una fecha
-def obtener_disponibilidad(id_medico, fecha):
-
-    try:
-        response = requests.get(
-            f'{API_URL}/agenda/medico/{id_medico}/disponibilidad',
-            params={'fecha': fecha},
-            timeout=5
-        )
-
-        response.raise_for_status()
-
-        return response.json()
-
-    except requests.RequestException as error:
-        print(f'Error al consultar disponibilidad: {error}')
-        return {
-            'horarios_disponibles': []
-        }
-
-
-# Página principal
+# --------------------------------------------------
+# PÁGINA PRINCIPAL
+# --------------------------------------------------
 @app.route('/')
 def index():
 
@@ -105,7 +28,9 @@ def index():
         especialidades=especialidades_lista
     )
 
-# Listado de especialidades
+# --------------------------------------------------
+# LISTADO DE ESPECIALIDADES
+# --------------------------------------------------
 @app.route('/especialidades')
 def especialidades():
 
@@ -116,16 +41,18 @@ def especialidades():
         especialidades=especialidades_lista
     )
 
-
-# Solicitud de turnos
+# --------------------------------------------------
+# SOLICITUD DE TURNOS
+# --------------------------------------------------
 @app.route('/reserva/turnos', methods=['GET', 'POST'])
 def solicitar_turno():
 
     especialidades_lista = obtener_especialidades()
     coberturas_lista = obtener_coberturas()
 
-    # GET: comenzar desde el primer paso.
+    # GET: iniciar la solicitud de turno.
     if request.method == 'GET':
+
         return render_template(
             'reserva/turnos.html',
             especialidades=especialidades_lista,
@@ -134,11 +61,12 @@ def solicitar_turno():
             datos_paciente={}
         )
 
+    # Obtener los datos enviados por el formulario.
     datos_paciente = request.form.to_dict()
     accion = datos_paciente.pop('accion', None)
 
     # --------------------------------------------------
-    # PASO 1: seleccionar especialidad.
+    # PASO 1: SELECCIONAR ESPECIALIDAD
     # --------------------------------------------------
     if accion == 'continuar_especialidad':
 
@@ -165,10 +93,8 @@ def solicitar_turno():
             datos_paciente=datos_paciente
         )
 
-    # Volver desde el paso 2 al paso 1.
+    # Volver al paso 1.
     if accion == 'volver_especialidad':
-
-        datos_paciente.pop('accion', None)
 
         return render_template(
             'reserva/turnos.html',
@@ -179,7 +105,7 @@ def solicitar_turno():
         )
 
     # --------------------------------------------------
-    # PASO 2: recibir los datos del paciente y buscar médicos.
+    # PASO 2: DATOS DEL PACIENTE Y BÚSQUEDA DE MÉDICOS
     # --------------------------------------------------
     if accion == 'buscar_medicos':
 
@@ -208,7 +134,6 @@ def solicitar_turno():
 
         elif tiene_cobertura == 'no':
 
-            # Buscar médicos que atienden de manera particular.
             medicos_lista = obtener_medicos(
                 id_especialidad,
                 particular=True
@@ -226,10 +151,8 @@ def solicitar_turno():
             datos_paciente=datos_paciente
         )
 
-    # Volver desde el paso 3 al paso 2.
+    # Volver al paso 2.
     if accion == 'volver_datos':
-
-        datos_paciente.pop('accion', None)
 
         return render_template(
             'reserva/turnos.html',
@@ -240,7 +163,7 @@ def solicitar_turno():
         )
 
     # --------------------------------------------------
-    # PASO 3: seleccionar médico.
+    # PASO 3: SELECCIONAR MÉDICO
     # --------------------------------------------------
     if accion == 'elegir_medico':
 
@@ -255,21 +178,21 @@ def solicitar_turno():
         except (ValueError, TypeError):
             return 'Médico inválido', 400
 
+        agenda_disponible = obtener_agenda_disponible(id_medico)
+
         return render_template(
             'reserva/turnos.html',
             especialidades=especialidades_lista,
             coberturas=coberturas_lista,
             etapa=4,
             id_medico=id_medico,
-            fecha=None,
-            horarios=[],
+            agenda_disponible=agenda_disponible,
             datos_paciente=datos_paciente
         )
 
-    # Volver desde el paso 4 al paso 3.
+    # Volver al paso 3.
     if accion == 'volver_medicos':
 
-        datos_paciente.pop('accion', None)
         datos_paciente.pop('id_medico', None)
         datos_paciente.pop('fecha', None)
 
@@ -278,11 +201,14 @@ def solicitar_turno():
         tiene_cobertura = datos_paciente.get('tiene_cobertura')
 
         if tiene_cobertura == 'si':
+
             medicos_lista = obtener_medicos(
                 id_especialidad,
                 id_cobertura=id_cobertura
             )
+
         else:
+
             medicos_lista = obtener_medicos(
                 id_especialidad,
                 particular=True
@@ -298,57 +224,165 @@ def solicitar_turno():
         )
 
     # --------------------------------------------------
-    # PASO 4: elegir fecha y consultar horarios.
+    # PASO 4: SELECCIONAR HORARIO Y CREAR TURNO
     # --------------------------------------------------
-    if accion == 'buscar_horarios':
+    if accion == 'seleccionar_horario':
 
+        fecha_hora = datos_paciente.get('fecha_hora')
         id_medico = datos_paciente.get('id_medico')
-        fecha = datos_paciente.get('fecha')
+        id_consultorio = datos_paciente.get('id_consultorio')
 
+        # Validar los identificadores.
         try:
             id_medico = int(id_medico)
+            id_consultorio = int(id_consultorio)
 
-            if id_medico < 1:
+            if id_medico < 1 or id_consultorio < 1:
                 raise ValueError
 
         except (ValueError, TypeError):
-            return 'Médico inválido', 400
+            return 'Médico o consultorio inválido', 400
 
-        # Validar el formato de la fecha.
+        # Validar y normalizar la fecha y hora.
         try:
-            from datetime import datetime
-            datetime.strptime(fecha, '%Y-%m-%d')
+            fecha_hora = str(fecha_hora).replace('T', ' ')
+
+            fecha_hora = datetime.strptime(
+                fecha_hora,
+                '%Y-%m-%d %H:%M:%S'
+            ).strftime('%Y-%m-%d %H:%M:%S')
 
         except (ValueError, TypeError):
-            return 'La fecha no tiene un formato válido', 400
+            return 'La fecha y hora seleccionadas no son válidas', 400
 
+        fecha = fecha_hora[:10]
+
+        # Verificar que el horario siga disponible.
         disponibilidad = obtener_disponibilidad(
             id_medico,
             fecha
         )
 
-        # La API puede devolver directamente una lista
-        # o un objeto que contiene la lista de horarios.
-        if isinstance(disponibilidad, dict):
-            horarios = disponibilidad.get('horarios_disponibles', [])
-        else:
-            horarios = disponibilidad
+        if not isinstance(disponibilidad, dict):
+            return 'No se pudo verificar la disponibilidad', 500
 
-        return render_template(
-            'reserva/turnos.html',
-            especialidades=especialidades_lista,
-            coberturas=coberturas_lista,
-            etapa=4,
-            id_medico=id_medico,
-            fecha=fecha,
-            horarios=horarios,
-            datos_paciente=datos_paciente
+        horarios = disponibilidad.get('horarios_disponibles', [])
+
+        horario_disponible = any(
+            str(horario.get('fecha_hora', '')).replace('T', ' ') == fecha_hora
+            and str(horario.get('id_consultorio')) == str(id_consultorio)
+            for horario in horarios
         )
+
+        if not horario_disponible:
+
+            agenda_disponible = obtener_agenda_disponible(id_medico)
+
+            return render_template(
+                'reserva/turnos.html',
+                especialidades=especialidades_lista,
+                coberturas=coberturas_lista,
+                etapa=4,
+                id_medico=id_medico,
+                agenda_disponible=agenda_disponible,
+                datos_paciente=datos_paciente,
+                error='El horario seleccionado ya no está disponible. Elegí otro.'
+            )
+
+        # Determinar la modalidad de pago.
+        tiene_cobertura = datos_paciente.get('tiene_cobertura')
+
+        if tiene_cobertura == 'si':
+
+            id_cobertura = datos_paciente.get('id_cobertura')
+
+            if not id_cobertura:
+                return 'No se seleccionó una cobertura médica', 400
+
+            try:
+                id_cobertura = int(id_cobertura)
+            except (ValueError, TypeError):
+                return 'La cobertura seleccionada no es válida', 400
+
+            modalidad_pago = 'cobertura'
+
+        elif tiene_cobertura == 'no':
+
+            id_cobertura = None
+            modalidad_pago = 'particular'
+
+        else:
+            return 'No se indicó si el paciente tiene cobertura', 400
+
+        # Preparar los datos para enviar al backend.
+        datos_turno = {
+            'fecha_hora': fecha_hora,
+            'dni': datos_paciente.get('dni', '').strip(),
+            'nombre': datos_paciente.get('nombre', '').strip(),
+            'apellido': datos_paciente.get('apellido', '').strip(),
+            'email': datos_paciente.get('email', '').strip(),
+            'fecha_nacimiento': datos_paciente.get('fecha_nacimiento'),
+            'telefono': datos_paciente.get('telefono'),
+            'id_medico': id_medico,
+            'id_consultorio': id_consultorio,
+            'id_cobertura': id_cobertura
+        }
+
+        # Enviar la reserva al backend.
+        try:
+
+            respuesta_turno = enviar_turno(datos_turno)
+
+            id_turno = respuesta_turno.get('id')
+
+            if not id_turno:
+                return 'No se pudo confirmar la creación del turno', 500
+
+            # Mostrar la confirmación.
+            return render_template(
+                'reserva/turnos.html',
+                especialidades=especialidades_lista,
+                coberturas=coberturas_lista,
+                etapa=5,
+                id_turno=id_turno,
+                fecha_hora=fecha_hora,
+                id_medico=id_medico,
+                modalidad_pago=modalidad_pago,
+                datos_paciente=datos_paciente
+            )
+
+        except requests.RequestException as error:
+
+            print(f'Error al procesar la reserva: {error}')
+
+            mensaje_error = 'Ocurrió un problema al registrar la reserva.'
+
+            if error.response is not None:
+                try:
+                    respuesta_error = error.response.json()
+                    mensaje_error = respuesta_error.get('error', mensaje_error)
+                except ValueError:
+                    pass
+
+            return render_template(
+                'reserva/turnos.html',
+                especialidades=especialidades_lista,
+                coberturas=coberturas_lista,
+                etapa=4,
+                id_medico=id_medico,
+                agenda_disponible=obtener_agenda_disponible(id_medico),
+                datos_paciente=datos_paciente,
+                error=mensaje_error
+            )
 
     return 'Acción no válida', 400
 
-
-
+# --------------------------------------------------
+# INICIAR APLICACIÓN
+# --------------------------------------------------
 if __name__ == '__main__':
-    app.run(host='127.0.0.1', port=5000, debug=True)
-
+    app.run(
+        host='127.0.0.1',
+        port=5000,
+        debug=True
+    )

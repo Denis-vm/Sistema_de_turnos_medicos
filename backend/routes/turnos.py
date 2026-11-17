@@ -15,14 +15,9 @@ from backend.validators.turnos_validator import (
     validar_codigo_checkin
 )
 
-
-# BLUEPRINT DE TURNOS
-
 turnos_bp = Blueprint('turnos', __name__)
 
-
 # OBTENER TODOS LOS TURNOS
-
 @turnos_bp.route('/turnos', methods=['GET'])
 def get_turnos():
 
@@ -39,7 +34,6 @@ def get_turnos():
 
 
 # OBTENER UN TURNO POR ID
-
 @turnos_bp.route('/turnos/<int:id_turno>', methods=['GET'])
 def get_turno(id_turno):
 
@@ -61,36 +55,41 @@ def get_turno(id_turno):
 
 
 # CREAR UN TURNO
-
 @turnos_bp.route('/turnos', methods=['POST'])
 def post_turno():
 
-    data = request.get_json()
+    # Obtener los datos enviados por el frontend.
+    data = request.get_json(silent=True)
 
+    # Validar los datos recibidos.
     es_valido, error_msg = validar_nuevo_turno(data)
 
     if not es_valido:
-        return jsonify({
-            'error': error_msg
-        }), 400
+        return jsonify({'error': error_msg}), 400
 
     try:
+        # Crear la reserva.
         nuevo_id = crear_turno(data)
 
         return jsonify({
-            'mensaje': 'Turno creado correctamente',
+            'mensaje': 'Turno reservado correctamente',
             'id': nuevo_id
         }), 201
 
+    except ValueError as e:
+        # Errores relacionados con las reglas de negocio.
+        return jsonify({'error': str(e)}), 400
+
     except Exception as e:
+        # Errores inesperados del servidor.
+        print(f'Error al crear el turno: {e}')
+
         return jsonify({
-            'error': 'Error al crear el turno',
-            'detalle': str(e)
+            'error': 'Error interno al crear el turno'
         }), 500
 
 
 # CANCELAR UN TURNO
-
 @turnos_bp.route('/turnos/<int:id_turno>', methods=['DELETE'])
 def delete_turno(id_turno):
 
@@ -114,7 +113,6 @@ def delete_turno(id_turno):
 
 
 # CAMBIAR ESTADO DEL TURNO
-
 @turnos_bp.route('/turnos/<int:id_turno>/estado', methods=['PATCH'])
 def patch_estado_turno(id_turno):
 
@@ -150,7 +148,6 @@ def patch_estado_turno(id_turno):
 
 
 # CHECK-IN MEDIANTE CÓDIGO
-
 @turnos_bp.route('/turnos/<int:id_turno>/check-in', methods=['POST'])
 def post_checkin(id_turno):
 

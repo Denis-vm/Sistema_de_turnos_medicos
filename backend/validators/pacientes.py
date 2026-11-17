@@ -1,7 +1,6 @@
 from datetime import date
 import re
 
-
 def validar_datos_paciente(datos):
     # 1. Verificar campos obligatorios y que no estén vacíos
     campos_obligatorios = [
