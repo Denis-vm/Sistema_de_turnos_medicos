@@ -1,6 +1,6 @@
 from flask import Blueprint, jsonify, request
 
-from backend.services.consultorios_service import (
+from backend.services.Consultorios_service import (
     obtener_todos_los_consultorios,
     obtener_consultorio_por_id,
     crear_consultorio,
@@ -8,7 +8,7 @@ from backend.services.consultorios_service import (
     eliminar_consultorio
 )
 
-from backend.validators.consultorios_validator import (
+from backend.validators.Consultorios_validator import (
     validar_nuevo_consultorio,
     validar_modificar_consultorio
 )

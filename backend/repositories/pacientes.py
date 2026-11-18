@@ -57,7 +57,7 @@ def eliminar_paciente(paciente_id):
     return ejecutar_consulta(sql, (paciente_id,), modificar=True)
 
 # Consultar coberturas de un paciente
-def obtener_coberturas_paciente(paciente_id)
+def obtener_coberturas_paciente(paciente_id):
     sql = """
         SELECT DISTINCT c.id, c.nombre, c.descripcion,
                         c.activa, c.aceptada_por_clinica
@@ -66,4 +66,4 @@ def obtener_coberturas_paciente(paciente_id)
         WHERE t.id_paciente = %s
         ORDER BY c.nombre
 """
-return ejecutar_consulta(sql, (paciente_id))
+    return ejecutar_consulta(sql, (paciente_id,))

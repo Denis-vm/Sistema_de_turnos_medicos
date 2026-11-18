@@ -61,8 +61,85 @@ def especialidades():
     )
 
 
+# LOGIN
+
+AUTH_URL = 'http://127.0.0.1:5001/auth/login'
+
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+
+    if request.method == 'POST':
+
+        email = request.form.get('email', '').strip()
+        password = request.form.get('password', '')
+
+        if not email or not password:
+            return render_template(
+                'login.html',
+                error='Complete todos los campos.'
+            ), 400
+
+        try:
+
+            response = requests.post(
+                AUTH_URL,
+                json={
+                    'email': email,
+                    'password': password
+                },
+                timeout=5
+            )
+
+            if response.status_code == 200:
+
+                datos = response.json()
+
+                if not datos.get('access_token') or not datos.get('refresh_token'):
+                    return render_template(
+                        'login.html',
+                        error='Respuesta de autenticacion invalida.'
+                    ), 502
+
+                return render_template(
+                    'login.html',
+                    mensaje='Credenciales correctas. Integracion del panel pendiente.'
+                )
+
+            elif response.status_code == 401:
+
+                return render_template(
+                    'login.html',
+                    error='Correo o contraseña incorrectos.'
+                ), 401
+
+            elif response.status_code == 400:
+
+                return render_template(
+                    'login.html',
+                    error='Los datos ingresados no son validos.'
+                ), 400
+
+            else:
+
+                return render_template(
+                    'login.html',
+                    error='No se pudo iniciar sesion.'
+                ), 502
+
+        except (requests.RequestException, ValueError):
+
+            return render_template(
+                'login.html',
+                error='Error de comunicacion con el servidor.'
+            ), 502
+
+    return render_template('login.html')
+ 
+
 if __name__ == '__main__':
     app.run(
         host='0.0.0.0', 
         port=5000, 
         debug=True)
+
