@@ -1,8 +1,8 @@
 
 from flask import Blueprint, jsonify, request
-from backend.services.usuarios_service import listar_usuarios, obtener_usuario_por_id, crear_usuario, modificar_usuario
+from backend.services.usuarios_service import listar_usuarios, obtener_usuario_por_id, crear_usuario, existe_email, modificar_usuario
+from backend.services.autenticacion_service import verificar_token
 from backend.validators.autenticacion_validador import validar_acceso
-
 
 usuarios_bp = Blueprint("usuarios", __name__)
 
@@ -28,6 +28,7 @@ def obtener_usuarios():
     usuarios = listar_usuarios()
 
     return jsonify(usuarios), 200
+
 
 
 # GET /usuarios/{id}
@@ -72,6 +73,7 @@ def registrar_usuario():
         return jsonify({"error": "Token inválido o no proporcionado"}), 401
 
 
+
     datos = request.get_json(silent=True)
 
     if not isinstance(datos, dict):
@@ -99,7 +101,7 @@ def registrar_usuario():
 # PATCH /usuarios/{id}
 @usuarios_bp.route("/<int:id_usuario>", methods=["PATCH"])
 def actualizar_usuario(id_usuario):
-        # Comprobar que el usuario esté autenticado
+    # Comprobar que el usuario esté autenticado
     contenido, error, tipo_error = validar_acceso(
         request.headers.get("Authorization", "")
     )

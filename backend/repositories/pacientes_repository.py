@@ -66,5 +66,5 @@ def obtener_coberturas_paciente(paciente_id):
         WHERE t.id_paciente = %s
         ORDER BY c.nombre
     """
+
     return ejecutar_consulta(sql, (paciente_id,))
-    

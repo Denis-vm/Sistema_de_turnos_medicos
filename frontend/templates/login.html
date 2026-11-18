@@ -1,0 +1,91 @@
+
+{% extends "base.html" %}
+
+{% block title %}Inicio de sesión - Centro Médico{% endblock %}
+
+{% block nav %}{% endblock %}
+
+{% block content %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/login.css') }}">
+
+<main class="login-page">
+
+    <header class="login-banner">
+
+        <img
+            src="{{ url_for('static', filename='img/logo.png') }}"
+            alt="Centro Médico Salud Integral"
+            class="login-logo"
+        >
+
+    </header>
+
+    <section class="login-container">
+
+        <h2>Iniciar sesión</h2>
+
+        <p class="login-subtitle">
+            Acceso para administradores y recepcionistas
+        </p>
+
+        {% if error %}
+            <div class="alert alert-danger" role="alert">
+                {{ error }}
+            </div>
+        {% endif %}
+
+        {% if mensaje %}
+            <div class="alert alert-info" role="status">
+                {{ mensaje }}
+            </div>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('login') }}">
+
+            <div class="login-field">
+
+                <label for="email">Correo electrónico</label>
+
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    placeholder="Ingrese su correo"
+                    autocomplete="username"
+                    required
+                >
+
+            </div>
+
+            <div class="login-field">
+
+                <label for="password">Contraseña</label>
+
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="Ingrese su contraseña"
+                    autocomplete="current-password"
+                    required
+                >
+
+            </div>
+
+            <button type="submit" class="login-button">
+                Ingresar
+            </button>
+
+        </form>
+
+        <p class="login-footer">
+            Acceso exclusivo para personal autorizado
+        </p>
+
+    </section>
+
+</main>
+
+{% endblock %}
