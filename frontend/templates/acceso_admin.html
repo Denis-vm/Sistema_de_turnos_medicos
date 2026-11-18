@@ -1,0 +1,59 @@
+
+{% extends "base.html" %}
+
+{% block title %}Acceso administrativo{% endblock %}
+
+{% block content %}
+
+<div class="container py-5" style="max-width: 450px;">
+
+    <div class="card shadow-sm border-0 rounded-4">
+
+        <div class="card-body p-4">
+
+            <h3 class="mb-3">Acceso administrativo</h3>
+
+            <p class="text-muted">
+                Ingresá para administrar el consultorio.
+            </p>
+
+            {% if error %}
+            <div class="alert alert-danger">
+                {{ error }}
+            </div>
+            {% endif %}
+
+            <form method="POST">
+
+                <label class="form-label">
+                    Correo electrónico
+                </label>
+
+                <input type="email"
+                       name="email"
+                       class="form-control mb-3"
+                       required>
+
+                <label class="form-label">
+                    Contraseña
+                </label>
+
+                <input type="password"
+                       name="password"
+                       class="form-control mb-4"
+                       required>
+
+                <button type="submit"
+                        class="btn btn-primary w-100">
+                    Ingresar
+                </button>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

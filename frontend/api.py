@@ -2,7 +2,7 @@ import requests
 from concurrent.futures import ThreadPoolExecutor
 
 # URL BASE DE LA API REST DEL BACKEND
-API_URL = 'http://localhost:5001'
+API_URL = 'http://localhost:5001/api/v1'
 
 # --------------------------------------------------
 # ESPECIALIDADES
@@ -144,7 +144,7 @@ def obtener_agenda_disponible(id_medico):
 def enviar_turno(datos_turno):
 
     response = requests.post(
-        f'{API_URL}/turnos/turnos',
+        f'{API_URL}/turnos',
         json=datos_turno,
         timeout=30
     )
@@ -160,7 +160,7 @@ def obtener_turno_por_id(id_turno):
 
     try:
         response = requests.get(
-            f'{API_URL}/turnos/turnos/{id_turno}',
+            f'{API_URL}/turnos/{id_turno}',
             timeout=5
         )
         response.raise_for_status()

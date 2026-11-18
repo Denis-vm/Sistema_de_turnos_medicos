@@ -10,15 +10,20 @@ CREATE TABLE IF NOT EXISTS especialidades (
 );
 
 -- Tabla médicos
+
 CREATE TABLE IF NOT EXISTS medicos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     matricula VARCHAR(50) NOT NULL UNIQUE,
     nombre VARCHAR(50) NOT NULL,
     apellido VARCHAR(50) NOT NULL,
+    dni VARCHAR(20) UNIQUE,
+    fecha_nacimiento DATE,
+    email VARCHAR(150),
+    telefono VARCHAR(30),
     activo TINYINT(1) NOT NULL DEFAULT 1,
+    acepta_particular TINYINT(1) NOT NULL DEFAULT 1,
     id_especialidades INT NOT NULL,
-
-    FOREIGN KEY(id_especialidades)
+    FOREIGN KEY (id_especialidades)
         REFERENCES especialidades(id)
 );
 
@@ -85,40 +90,56 @@ CREATE TABLE IF NOT EXISTS usuarios (
     creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+
+-- Tabla de sesiones para login, renovación de JWT y logout
+CREATE TABLE IF NOT EXISTS sesiones_auth (
+    id CHAR(36) PRIMARY KEY,
+    id_usuario INT NOT NULL,
+    revocada TINYINT(1) NOT NULL DEFAULT 0,
+    creada_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expira_en DATETIME NOT NULL,
+
+    FOREIGN KEY (id_usuario) REFERENCES usuarios(id)
+);
+
 -- Tabla pacientes
 CREATE TABLE IF NOT EXISTS pacientes (
     id INT AUTO_INCREMENT PRIMARY KEY,
+    dni VARCHAR(20) NOT NULL UNIQUE,
     nombre VARCHAR(75) NOT NULL,
     apellido VARCHAR(75) NOT NULL,
-    email VARCHAR(150) NOT NULL UNIQUE,
-    telefono VARCHAR(20),
-    fecha_nacimiento DATE
+    email VARCHAR(150) NOT NULL,
+    fecha_nacimiento DATE NOT NULL,
+    telefono VARCHAR(30)
 );
+
 
 -- Tabla turnos
 CREATE TABLE IF NOT EXISTS turnos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     fecha_hora DATETIME NOT NULL,
+
     estado ENUM(
         'disponible',
         'reservado',
         'confirmado',
-        'atendido',
         'cancelado',
+        'atendido',
         'ausente'
-    ) NOT NULL DEFAULT 'disponible',
+    ) NOT NULL DEFAULT 'reservado',
+    codigo_enviado_mail VARCHAR(100),
+    horario_codigo_recepcionado DATETIME,
 
-    codigo_enviado_mail VARCHAR(255) UNIQUE,
-    hora_escaneo DATETIME,
     modalidad_pago ENUM(
         'cobertura',
         'particular'
     ),
     importe DECIMAL(10,2),
-    id_paciente INT,
+
+    id_paciente INT NOT NULL,
     id_medico INT NOT NULL,
     id_consultorio INT NOT NULL,
-    id_cobertura INT,
+    id_cobertura INT NULL,
 
     FOREIGN KEY (id_paciente)
         REFERENCES pacientes(id),
@@ -146,6 +167,7 @@ CREATE TABLE IF NOT EXISTS turnos (
     )
 );
 
+
 -- DATOS ESPECIALIDADES
  
 INSERT INTO especialidades (nombre, descripcion) VALUES
@@ -158,4 +180,16 @@ INSERT INTO especialidades (nombre, descripcion) VALUES
 ('Dermatologia', 'Cuidado, prevencion y tratamiento de afecciones de la piel'),
 ('Oftalmologia', 'Cuidado de la salud visual y enfermedades oculares');
 
+-- Datos coberturas
+INSERT INTO coberturas (nombre, descripcion, activa, aceptada_por_clinica) VALUES
+('OSDE', 'Cobertura médica OSDE', 1, 1),
+('Galeno', 'Cobertura médica Galeno', 1, 1),
+('Swiss Medical', 'Cobertura médica Swiss Medical', 1, 1),
+('Particular', 'Atención sin cobertura médica', 1, 1);
 
+--Datos consultorios
+INSERT INTO consultorios (numero, piso) VALUES
+(1, 'Planta baja'),
+(2, 'Primer piso'),
+(3, 'Primer piso'),
+(4, 'Segundo piso');

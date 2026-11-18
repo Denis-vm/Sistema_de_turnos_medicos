@@ -1,0 +1,106 @@
+
+.login-page {
+    min-height: 80vh;
+    font-family: Arial, sans-serif;
+    color: #263238;
+    padding: 20px;
+}
+
+/* ENCABEZADO */
+
+.login-banner {
+    background-color: #c5ced6;
+    border-radius: 25px;
+    padding: 40px 20px;
+    text-align: center;
+    margin: 0 auto 35px;
+    max-width: 1000px;
+}
+
+/* LOGO DEL CENTRO MEDICO */
+
+.login-logo {
+    width: 100%;
+    max-width: 420px;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+}
+
+/* CONTENEDOR DEL LOGIN */
+
+.login-container {
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 30px;
+    background-color: white;
+    border-radius: 18px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.10);
+}
+
+.login-container h2 {
+    font-size: 28px;
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+.login-subtitle {
+    color: #666;
+    font-size: 14px;
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+/* CAMPOS DEL FORMULARIO */
+
+.login-field {
+    margin-bottom: 22px;
+}
+
+.login-field label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.login-field input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #aaa;
+    border-radius: 8px;
+    box-sizing: border-box;
+    font-size: 15px;
+}
+
+.login-field input:focus {
+    outline: 2px solid #0bbbd4;
+    border-color: #0bbbd4;
+}
+
+/* BOTON INGRESAR */
+
+.login-button {
+    width: 100%;
+    padding: 13px;
+    background-color: #c1fa7b;
+    color: #263238;
+    border: none;
+    border-radius: 25px;
+    font-size: 17px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.login-button:hover {
+    background-color: #a9ed57;
+}
+
+/* TEXTO INFERIOR */
+
+.login-footer {
+    text-align: center;
+    color: #777;
+    font-size: 12px;
+    margin-top: 25px;
+}
