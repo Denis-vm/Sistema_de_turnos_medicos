@@ -1,6 +1,5 @@
-
 import requests
-
+import os
 from flask import Flask, render_template, request
 
 
@@ -9,7 +8,7 @@ app = Flask(__name__)
 
 # URL BASE DE LA API REST DEL BACKEND (PUERTO 5001)
 
-API_URL = 'http://localhost:5001/api/v1'
+API_URL = os.getenv("API_URL", 'http://localhost:5001/api/v1')
 
 
 # pagina principa
@@ -139,5 +138,8 @@ def login():
  
 
 if __name__ == '__main__':
-    app.run(host='127.0.0.1', port=5000, debug=True)
+    app.run(
+        host='0.0.0.0', 
+        port=5000, 
+        debug=True)
 
