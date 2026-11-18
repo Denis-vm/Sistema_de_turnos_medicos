@@ -11,8 +11,7 @@ app = Flask(__name__)
 API_URL = os.getenv("API_URL", 'http://localhost:5001/api/v1')
 
 
-# pagina principa
- 
+# pagina principal
 @app.route('/')
 def index():
 
@@ -37,7 +36,6 @@ def index():
 
 
 # listado especialidades
- 
 @app.route('/especialidades')
 def especialidades():
 
@@ -59,6 +57,15 @@ def especialidades():
         'especialidades.html',
         especialidades=especialidades_lista
     )
+
+# manejo de errores
+@app.errorhandler(404)
+def page_not_found(e):
+    return render_template('404.html'), 404
+
+@app.errorhandler(500)
+def internal_server_error(e):
+    return render_template('500.html'), 500
 
 
 if __name__ == '__main__':
