@@ -10,15 +10,19 @@ CREATE TABLE IF NOT EXISTS especialidades (
 );
 
 -- Tabla médicos
+
 CREATE TABLE IF NOT EXISTS medicos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     matricula VARCHAR(50) NOT NULL UNIQUE,
     nombre VARCHAR(50) NOT NULL,
     apellido VARCHAR(50) NOT NULL,
+    dni VARCHAR(20) UNIQUE,
+    fecha_nacimiento DATE,
+    email VARCHAR(150),
+    telefono VARCHAR(30),
     activo TINYINT(1) NOT NULL DEFAULT 1,
     id_especialidades INT NOT NULL,
-
-    FOREIGN KEY(id_especialidades)
+    FOREIGN KEY (id_especialidades)
         REFERENCES especialidades(id)
 );
 

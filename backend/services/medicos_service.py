@@ -1,5 +1,6 @@
 
 from backend.repositories import medicos_repository
+from datetime import datetime, date
 
 
 # GET /medicos
@@ -22,51 +23,104 @@ def obtener_agenda_medico(id_medico):
     return medicos_repository.obtener_agenda_medico(id_medico)
 
 
+
 # POST /medicos
 def crear_medico(datos):
 
-    campos = ["matricula", "nombre", "apellido", "id_especialidades"]
+    campos = [
+        "matricula", "nombre", "apellido",
+        "id_especialidades", "dni", "fecha_nacimiento"
+    ]
 
-    # Comprobar que estén todos los campos
+    # Comprobar campos obligatorios
     for campo in campos:
         if campo not in datos or datos[campo] in (None, ""):
             return None, f"Falta el campo {campo}"
 
-    # Validar los datos de texto
-    for campo in ["matricula", "nombre", "apellido"]:
+    # Validar datos de texto
+    for campo in ["matricula", "nombre", "apellido", "dni"]:
         if not isinstance(datos[campo], str) or not datos[campo].strip():
             return None, f"Valor inválido para {campo}"
 
-    # Validar el ID de especialidad
-    if type(datos["id_especialidades"]) is not int or datos["id_especialidades"] < 1:
+    # Preparar los datos
+    matricula = datos["matricula"].strip()
+    nombre = datos["nombre"].strip()
+    apellido = datos["apellido"].strip()
+    dni = datos["dni"].strip()
+
+    # Validar DNI
+    if not dni.isdigit():
+        return None, "El DNI debe contener solo números"
+
+    # Validar especialidad
+    id_especialidad = datos["id_especialidades"]
+
+    if type(id_especialidad) is not int or id_especialidad < 1:
         return None, "El ID de especialidad debe ser un entero positivo"
 
-    # Comprobar que la matrícula no esté registrada
+    # Validar fecha de nacimiento
+    fecha = datos["fecha_nacimiento"]
+
+    if not isinstance(fecha, str):
+        return None, "Fecha de nacimiento inválida"
+
+    try:
+        fecha_validada = datetime.strptime(fecha, "%Y-%m-%d").date()
+    except ValueError:
+        return None, "La fecha debe tener formato AAAA-MM-DD"
+
+    if fecha_validada > date.today():
+        return None, "La fecha de nacimiento no puede ser futura"
+
+    # Datos opcionales
+    email = datos.get("email") or None
+    telefono = datos.get("telefono") or None
+
+    if email is not None:
+        if not isinstance(email, str):
+            return None, "Correo electrónico inválido"
+        email = email.strip() or None
+
+    if telefono is not None:
+        if not isinstance(telefono, str):
+            return None, "Teléfono inválido"
+        telefono = telefono.strip() or None
+
+    # Comprobar matrícula duplicada
     medico_existente = medicos_repository.buscar_medico_por_matricula(
-        datos["matricula"]
+        matricula
     )
 
     if medico_existente is not None:
         return None, "La matrícula ya está registrada"
 
-    # Comprobar que la especialidad exista
+    # Comprobar DNI duplicado
+    medico_existente = medicos_repository.buscar_medico_por_dni(dni)
+
+    if medico_existente is not None:
+        return None, "El DNI ya está registrado"
+
+    # Comprobar especialidad
     especialidad = medicos_repository.buscar_especialidad_por_id(
-        datos["id_especialidades"]
+        id_especialidad
     )
 
     if especialidad is None:
         return None, "La especialidad no existe"
 
-    # Si se cumplen todas las reglas, crear el médico
+    # Crear médico
     id_nuevo = medicos_repository.crear_medico(
-        datos["matricula"],
-        datos["nombre"],
-        datos["apellido"],
-        datos["id_especialidades"]
+        matricula,
+        nombre,
+        apellido,
+        id_especialidad,
+        dni,
+        fecha,
+        email,
+        telefono
     )
 
     return id_nuevo, None
-
 
 
 # PATCH /medicos/{id}

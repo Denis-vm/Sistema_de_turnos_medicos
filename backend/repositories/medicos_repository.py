@@ -48,15 +48,34 @@ def obtener_agenda_medico(id_medico):
 
     return ejecutar_consulta(sql, (id_medico,))
 
-
 # Crear un médico en la base de datos
-def crear_medico(matricula, nombre, apellido, id_especialidades):
+def crear_medico(matricula, nombre, apellido, id_especialidades,
+                dni, fecha_nacimiento, email, telefono):
+
     sql = """
-        INSERT INTO medicos (matricula, nombre, apellido, id_especialidades)
-        VALUES (%s, %s, %s, %s)
+        INSERT INTO medicos (
+            matricula,
+            nombre,
+            apellido,
+            id_especialidades,
+            dni,
+            fecha_nacimiento,
+            email,
+            telefono
+        )
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
     """
 
-    datos = (matricula, nombre, apellido, id_especialidades)
+    datos = (
+        matricula,
+        nombre,
+        apellido,
+        id_especialidades,
+        dni,
+        fecha_nacimiento,
+        email,
+        telefono
+    )
 
     return ejecutar_consulta(sql, datos, modificar=True)
 
@@ -70,6 +89,22 @@ def buscar_medico_por_matricula(matricula):
     """
 
     return ejecutar_consulta(sql, (matricula,), obtener_uno=True)
+
+
+# Buscar un médico por su DNI
+def buscar_medico_por_dni(dni):
+
+    sql = """
+        SELECT id
+        FROM medicos
+        WHERE dni = %s
+    """
+
+    return ejecutar_consulta(
+        sql,
+        (dni,),
+        obtener_uno=True
+    )
 
 
 # Comprobar si existe una especialidad
