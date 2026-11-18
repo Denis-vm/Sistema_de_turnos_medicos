@@ -14,17 +14,44 @@ from backend.validators.turnos_validator import (
     validar_estado_turno,
     validar_codigo_checkin
 )
-
+from backend.validators.autenticacion_validador import validar_acceso
 
 # BLUEPRINT DE TURNOS
 
 turnos_bp = Blueprint('turnos', __name__)
 
 
+# Comprobar autenticacion de usuario interno
+def comprobar_autenticacion():
+
+    contenido, error, tipo_error = validar_acceso(
+        request.headers.get("Authorization", "")
+    )
+
+    if error is not None:
+
+        if tipo_error == "configuracion":
+            return jsonify({
+                "error": "Error de autenticación"
+            }), 500
+
+        return jsonify({
+            "error": "Token inválido o no proporcionado"
+        }), 401
+
+    return None
+
+
 # OBTENER TODOS LOS TURNOS
 
 @turnos_bp.route('/turnos', methods=['GET'])
 def get_turnos():
+
+    respuesta_auth = comprobar_autenticacion()
+
+    if respuesta_auth is not None:
+        return respuesta_auth
+
 
     try:
         turnos = obtener_todos_los_turnos()
@@ -42,6 +69,12 @@ def get_turnos():
 
 @turnos_bp.route('/turnos/<int:id_turno>', methods=['GET'])
 def get_turno(id_turno):
+
+    respuesta_auth = comprobar_autenticacion()
+
+    if respuesta_auth is not None:
+        return respuesta_auth
+
 
     try:
         turno = obtener_turno_por_id(id_turno)
@@ -64,6 +97,12 @@ def get_turno(id_turno):
 
 @turnos_bp.route('/turnos', methods=['POST'])
 def post_turno():
+
+    respuesta_auth = comprobar_autenticacion()
+
+    if respuesta_auth is not None:
+        return respuesta_auth
+
 
     data = request.get_json()
 
@@ -94,6 +133,12 @@ def post_turno():
 @turnos_bp.route('/turnos/<int:id_turno>', methods=['DELETE'])
 def delete_turno(id_turno):
 
+    respuesta_auth = comprobar_autenticacion()
+
+    if respuesta_auth is not None:
+        return respuesta_auth
+
+
     try:
         cancelar_turno(id_turno)
 
@@ -117,6 +162,12 @@ def delete_turno(id_turno):
 
 @turnos_bp.route('/turnos/<int:id_turno>/estado', methods=['PATCH'])
 def patch_estado_turno(id_turno):
+
+    respuesta_auth = comprobar_autenticacion()
+
+    if respuesta_auth is not None:
+        return respuesta_auth
+
 
     data = request.get_json()
 
@@ -153,6 +204,12 @@ def patch_estado_turno(id_turno):
 
 @turnos_bp.route('/turnos/<int:id_turno>/check-in', methods=['POST'])
 def post_checkin(id_turno):
+
+    respuesta_auth = comprobar_autenticacion()
+
+    if respuesta_auth is not None:
+        return respuesta_auth
+
 
     data = request.get_json()
 

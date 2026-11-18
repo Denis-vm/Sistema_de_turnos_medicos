@@ -65,5 +65,6 @@ def obtener_coberturas_paciente(paciente_id):
         INNER JOIN turnos t ON t.id_cobertura = c.id
         WHERE t.id_paciente = %s
         ORDER BY c.nombre
-"""
+    """
+
     return ejecutar_consulta(sql, (paciente_id,))

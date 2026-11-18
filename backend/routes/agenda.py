@@ -1,6 +1,7 @@
 
 from datetime import datetime
 from flask import Blueprint, jsonify, request
+from backend.validators.autenticacion_validador import validar_acceso
 
 from backend.services.agenda_service import (
     listar_agendas,
@@ -8,7 +9,9 @@ from backend.services.agenda_service import (
     existe_consultorio,
     crear_agenda,
     hay_superposicion,
-    modificar_agenda
+    modificar_agenda,
+    validar_dia_semana,
+    validar_horarios
 )
 
 from backend.services.medicos_service import obtener_medico_por_id
@@ -39,6 +42,20 @@ def obtener_agenda(id_agenda):
 # POST /agenda
 @agenda_bp.route("", methods=["POST"])
 def registrar_agenda():
+    # Comprobar que el usuario este autenticado
+    contenido, error, tipo_error = validar_acceso(
+        request.headers.get("Authorization", "")
+    )
+
+    if error is not None:
+
+        if tipo_error == "configuracion":
+            return jsonify({"error": "Error de autenticación"}), 500
+
+        return jsonify({
+            "error": "Token inválido o no proporcionado"
+        }), 401
+    
     datos = request.get_json(silent=True)
 
     if not isinstance(datos, dict):
@@ -51,27 +68,24 @@ def registrar_agenda():
         if campo not in datos:
             return jsonify({"error": f"Falta el campo {campo}"}), 400
 
-    dias_validos = ["Lunes", "Martes", "Miercoles", "Jueves",
-                    "Viernes", "Sabado", "Domingo"]
-
-    if datos["dia_semana"] not in dias_validos:
+    # Comprobar que el dia de la semana sea valido
+    if not validar_dia_semana(datos["dia_semana"]):
         return jsonify({"error": "Día de semana inválido"}), 400
 
     for campo in ["duracion_turno", "id_medico", "id_consultorio"]:
         if type(datos[campo]) is not int or datos[campo] < 1:
             return jsonify({"error": f"Valor inválido para {campo}"}), 400
 
-    try:
-        inicio = datetime.strptime(datos["hora_inicio"], "%H:%M")
-        fin = datetime.strptime(datos["hora_fin"], "%H:%M")
-    except (ValueError, TypeError):
-        return jsonify({"error": "Horario inválido. Usar HH:MM"}), 400
+    
+    # Validar y preparar los horarios
+    hora_inicio, hora_fin, error = validar_horarios(
+        datos["hora_inicio"],
+        datos["hora_fin"]
+    )
 
-    if inicio >= fin:
-        return jsonify({"error": "La hora de inicio debe ser anterior a la de fin"}), 400
+    if error is not None:
+        return jsonify({"error": error}), 400
 
-    hora_inicio = inicio.strftime("%H:%M:%S")
-    hora_fin = fin.strftime("%H:%M:%S")
 
     if obtener_medico_por_id(datos["id_medico"]) is None:
         return jsonify({"error": "Médico no encontrado o inactivo"}), 404
@@ -106,6 +120,20 @@ def registrar_agenda():
 # PATCH /agenda/{id}
 @agenda_bp.route("/<int:id_agenda>", methods=["PATCH"])
 def actualizar_agenda(id_agenda):
+    # Comprobar que el usuario este autenticado
+    contenido, error, tipo_error = validar_acceso(
+        request.headers.get("Authorization", "")
+    )
+
+    if error is not None:
+
+        if tipo_error == "configuracion":
+            return jsonify({"error": "Error de autenticación"}), 500
+
+        return jsonify({
+            "error": "Token inválido o no proporcionado"
+        }), 401
+  
     datos = request.get_json(silent=True)
 
     if not isinstance(datos, dict) or not datos:
@@ -123,12 +151,9 @@ def actualizar_agenda(id_agenda):
         if campo not in campos:
             return jsonify({"error": f"Campo no permitido: {campo}"}), 400
 
-    # Validar el día de la semana
-    dias_validos = ["Lunes", "Martes", "Miercoles", "Jueves",
-                    "Viernes", "Sabado", "Domingo"]
-
+    # Validar el dia solo si se quiere modificar
     if "dia_semana" in datos:
-        if datos["dia_semana"] not in dias_validos:
+        if not validar_dia_semana(datos["dia_semana"]):
             return jsonify({"error": "Día de semana inválido"}), 400
 
     # Validar los campos numericos
@@ -137,24 +162,25 @@ def actualizar_agenda(id_agenda):
             if type(datos[campo]) is not int or datos[campo] < 1:
                 return jsonify({"error": f"Valor inválido para {campo}"}), 400
 
-    # Validar los horarios recibidos
-    for campo in ["hora_inicio", "hora_fin"]:
-        if campo in datos:
-            try:
-                hora = datetime.strptime(datos[campo], "%H:%M")
-                datos[campo] = hora.strftime("%H:%M:%S")
-            except (ValueError, TypeError):
-                return jsonify({"error": "Horario inválido. Usar HH:MM"}), 400
-
     # Combinar los datos actuales con los nuevos
     dia = datos.get("dia_semana", agenda_actual["dia_semana"])
-    inicio = datos.get("hora_inicio", agenda_actual["hora_inicio"])
-    fin = datos.get("hora_fin", agenda_actual["hora_fin"])
+    inicio = datos.get("hora_inicio", agenda_actual["hora_inicio"][:5])
+    fin = datos.get("hora_fin", agenda_actual["hora_fin"][:5])
     id_medico = datos.get("id_medico", agenda_actual["id_medico"])
     id_consultorio = datos.get("id_consultorio", agenda_actual["id_consultorio"])
 
-    if inicio >= fin:
-        return jsonify({"error": "La hora de inicio debe ser anterior a la de fin"}), 400
+    # Validar y preparar los horarios
+    inicio, fin, error = validar_horarios(inicio, fin)
+
+    if error is not None:
+        return jsonify({"error": error}), 400
+
+    # Actualizar solo los horarios enviados
+    if "hora_inicio" in datos:
+        datos["hora_inicio"] = inicio
+
+    if "hora_fin" in datos:
+        datos["hora_fin"] = fin
 
     # Comprobar médico y consultorio
     if obtener_medico_por_id(id_medico) is None:
