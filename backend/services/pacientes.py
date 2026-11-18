@@ -1,4 +1,4 @@
-from backend.repositories.pacientes import (
+from backend.repositories.pacientes_repository import (
     listar_pacientes as listar_pacientes_repository,
     buscar_paciente_por_id as buscar_paciente_por_id_repository,
     buscar_paciente_por_dni as buscar_paciente_por_dni_repository,

@@ -1,0 +1,106 @@
+
+{% extends "base.html" %}
+
+{% block title %}Añadir médico{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 950px;">
+
+    <p class="text-muted">Administración / Añadir médico</p>
+
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4">
+
+            <h3 class="mb-4">Registrar nuevo médico</h3>
+
+            {% if mensaje %}
+            <div class="alert alert-success">{{ mensaje }}</div>
+            {% endif %}
+
+            {% if error %}
+            <div class="alert alert-danger">{{ error }}</div>
+            {% endif %}
+
+            <form method="POST">
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+                        <label class="form-label">Nombre *</label>
+                        <input class="form-control" name="nombre"
+                               required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Apellido *</label>
+                        <input class="form-control" name="apellido"
+                               required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">DNI *</label>
+                        <input class="form-control" name="dni"
+                               inputmode="numeric" required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">
+                            Fecha de nacimiento *
+                        </label>
+                        <input class="form-control" type="date"
+                               name="fecha_nacimiento" required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">
+                            Número de matrícula *
+                        </label>
+                        <input class="form-control" name="matricula"
+                               required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Especialidad *</label>
+                        <select class="form-select"
+                                name="id_especialidades" required>
+                            <option value="">Seleccionar...</option>
+                            {% for especialidad in especialidades %}
+                            <option value="{{ especialidad.id }}">
+                                {{ especialidad.nombre }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">
+                            Correo electrónico
+                        </label>
+                        <input class="form-control" type="email"
+                               name="email">
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Teléfono</label>
+                        <input class="form-control" type="tel"
+                               name="telefono">
+                    </div>
+
+                </div>
+
+                <p class="text-muted small mt-4">
+                    * Campos obligatorios
+                </p>
+
+                <div class="text-center mt-4">
+                    <button type="submit"
+                            class="btn btn-success rounded-pill px-5">
+                        Finalizar registro
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -13,6 +13,8 @@ from backend.validators.consultorios_validator import (
     validar_modificar_consultorio
 )
 
+from backend.validators.autenticacion_validador import validar_acceso
+
 consultorios_bp = Blueprint('consultorios', __name__)
 
 
@@ -56,6 +58,21 @@ def get_consultorio(id_consultorio):
 # POST-CREAR CONSULTORIO
 @consultorios_bp.route('/consultorios', methods=['POST'])
 def post_consultorio():
+
+    # Comprobar que el usuario este autenticado
+    contenido, error, tipo_error = validar_acceso(
+        request.headers.get("Authorization", "")
+    )
+
+    if error is not None:
+
+        if tipo_error == "configuracion":
+            return jsonify({"error": "Error de autenticación"}), 500
+
+        return jsonify({
+            "error": "Token inválido o no proporcionado"
+        }), 401
+
     data = request.get_json(silent=True)
 
     es_valido, error_msg = validar_nuevo_consultorio(data)
@@ -87,6 +104,21 @@ def post_consultorio():
     methods=['PUT']
 )
 def put_consultorio(id_consultorio):
+
+    # Comprobar que el usuario este autenticado
+    contenido, error, tipo_error = validar_acceso(
+        request.headers.get("Authorization", "")
+    )
+
+    if error is not None:
+
+        if tipo_error == "configuracion":
+            return jsonify({"error": "Error de autenticación"}), 500
+
+        return jsonify({
+            "error": "Token inválido o no proporcionado"
+        }), 401
+
     data = request.get_json(silent=True)
 
     es_valido, error_msg = validar_modificar_consultorio(data)
@@ -121,6 +153,21 @@ def put_consultorio(id_consultorio):
     methods=['DELETE']
 )
 def delete_consultorio(id_consultorio):
+
+    # Comprobar que el usuario esté autenticado
+    contenido, error, tipo_error = validar_acceso(
+        request.headers.get("Authorization", "")
+    )
+
+    if error is not None:
+
+        if tipo_error == "configuracion":
+            return jsonify({"error": "Error de autenticación"}), 500
+
+        return jsonify({
+            "error": "Token inválido o no proporcionado"
+        }), 401
+
     try:
         eliminar_consultorio(id_consultorio)
 

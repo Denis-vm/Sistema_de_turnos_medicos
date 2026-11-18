@@ -10,15 +10,19 @@ CREATE TABLE IF NOT EXISTS especialidades (
 );
 
 -- Tabla médicos
+
 CREATE TABLE IF NOT EXISTS medicos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     matricula VARCHAR(50) NOT NULL UNIQUE,
     nombre VARCHAR(50) NOT NULL,
     apellido VARCHAR(50) NOT NULL,
+    dni VARCHAR(20) UNIQUE,
+    fecha_nacimiento DATE,
+    email VARCHAR(150),
+    telefono VARCHAR(30),
     activo TINYINT(1) NOT NULL DEFAULT 1,
     id_especialidades INT NOT NULL,
-
-    FOREIGN KEY(id_especialidades)
+    FOREIGN KEY (id_especialidades)
         REFERENCES especialidades(id)
 );
 
@@ -86,6 +90,58 @@ CREATE TABLE IF NOT EXISTS usuarios (
 );
 
 
+-- Tabla de sesiones para login, renovación de JWT y logout
+CREATE TABLE IF NOT EXISTS sesiones_auth (
+    id CHAR(36) PRIMARY KEY,
+    id_usuario INT NOT NULL,
+    revocada TINYINT(1) NOT NULL DEFAULT 0,
+    creada_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expira_en DATETIME NOT NULL,
+
+    FOREIGN KEY (id_usuario) REFERENCES usuarios(id)
+);
+
+-- Tabla pacientes
+CREATE TABLE IF NOT EXISTS pacientes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    dni VARCHAR(20) NOT NULL UNIQUE,
+    nombre VARCHAR(75) NOT NULL,
+    apellido VARCHAR(75) NOT NULL,
+    email VARCHAR(150) NOT NULL,
+    fecha_nacimiento DATE NOT NULL,
+    telefono VARCHAR(30)
+);
+
+
+-- Tabla turnos
+CREATE TABLE IF NOT EXISTS turnos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    fecha_hora DATETIME NOT NULL,
+    estado ENUM('pendiente', 'confirmado', 'cancelado', 'atendido')
+        NOT NULL DEFAULT 'pendiente',
+    codigo_enviado_mail VARCHAR(100),
+    horario_codigo_recepcionado DATETIME,
+    modalidad_pago VARCHAR(30),
+    importe DECIMAL(10,2),
+    id_paciente INT NOT NULL,
+    id_medico INT NOT NULL,
+    id_consultorio INT NOT NULL,
+    id_cobertura INT NOT NULL,
+
+    FOREIGN KEY (id_paciente)
+        REFERENCES pacientes(id),
+
+    FOREIGN KEY (id_medico)
+        REFERENCES medicos(id),
+
+    FOREIGN KEY (id_consultorio)
+        REFERENCES consultorios(id),
+
+    FOREIGN KEY (id_cobertura)
+        REFERENCES coberturas(id)
+);
+
+
 -- DATOS ESPECIALIDADES
  
 INSERT INTO especialidades (nombre, descripcion) VALUES
@@ -97,5 +153,3 @@ INSERT INTO especialidades (nombre, descripcion) VALUES
 ('Traumatologia', 'Tratamiento de lesiones oseas, articulares y musculares'),
 ('Dermatologia', 'Cuidado, prevencion y tratamiento de afecciones de la piel'),
 ('Oftalmologia', 'Cuidado de la salud visual y enfermedades oculares');
-
-

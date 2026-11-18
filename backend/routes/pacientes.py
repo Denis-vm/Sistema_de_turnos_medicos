@@ -9,11 +9,27 @@ from backend.services.pacientes import (
     )
 
 from backend.validators.pacientes import validar_datos_paciente
+from backend.validators.autenticacion_validador import validar_acceso
 
 pacientes_bp = Blueprint("pacientes", __name__)
 
 @pacientes_bp.route("/", methods=["GET"])
 def obtener_pacientes():
+
+    # Comprobar que el usuario esté autenticado
+    contenido, error, tipo_error = validar_acceso(
+        request.headers.get("Authorization", "")
+    )
+
+    if error is not None:
+
+        if tipo_error == "configuracion":
+            return jsonify({"error": "Error de autenticación"}), 500
+
+        return jsonify({
+            "error": "Token inválido o no proporcionado"
+        }), 401
+
 
     pacientes = listar_pacientes()
     
@@ -28,6 +44,21 @@ def obtener_pacientes():
 @pacientes_bp.route("/<int:id>", methods=["GET"])
 def obtener_paciente_por_id(id):
 
+    # Comprobar que el usuario esté autenticado
+    contenido, error, tipo_error = validar_acceso(
+        request.headers.get("Authorization", "")
+    )
+
+    if error is not None:
+
+        if tipo_error == "configuracion":
+            return jsonify({"error": "Error de autenticación"}), 500
+
+        return jsonify({
+            "error": "Token inválido o no proporcionado"
+        }), 401
+
+
     paciente = buscar_paciente_por_id(id)
 
     if paciente is None:
@@ -37,6 +68,21 @@ def obtener_paciente_por_id(id):
 
 @pacientes_bp.route("/dni/<string:dni>", methods=["GET"])
 def obtener_paciente_por_dni(dni):
+
+    # Comprobar que el usuario este autenticado
+    contenido, error, tipo_error = validar_acceso(
+        request.headers.get("Authorization", "")
+    )
+
+    if error is not None:
+
+        if tipo_error == "configuracion":
+            return jsonify({"error": "Error de autenticación"}), 500
+
+        return jsonify({
+            "error": "Token inválido o no proporcionado"
+        }), 401
+
 
     paciente = buscar_paciente_por_dni(dni)
 
@@ -85,6 +131,20 @@ def agregar_paciente():
 @pacientes_bp.route("/<int:id>", methods=["PUT"])
 def modificar_paciente(id):
 
+    # Comprobar que el usuario este autenticado
+    contenido, error, tipo_error = validar_acceso(
+        request.headers.get("Authorization", "")
+    )
+
+    if error is not None:
+
+        if tipo_error == "configuracion":
+            return jsonify({"error": "Error de autenticación"}), 500
+
+        return jsonify({
+            "error": "Token inválido o no proporcionado"
+        }), 401
+
     datos = request.get_json(silent=True)
 
     if not isinstance(datos, dict):
@@ -125,6 +185,20 @@ def modificar_paciente(id):
 
 @pacientes_bp.route("/<int:id>", methods=["DELETE"])
 def eliminar_paciente_por_id(id):
+
+    # Comprobar que el usuario este autenticado
+    contenido, error, tipo_error = validar_acceso(
+        request.headers.get("Authorization", "")
+    )
+
+    if error is not None:
+
+        if tipo_error == "configuracion":
+            return jsonify({"error": "Error de autenticación"}), 500
+
+        return jsonify({
+            "error": "Token inválido o no proporcionado"
+        }), 401
     paciente_existente = buscar_paciente_por_id(id)
 
     if paciente_existente is None:
