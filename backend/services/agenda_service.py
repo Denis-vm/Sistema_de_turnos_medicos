@@ -1,139 +1,72 @@
 
-from backend.db import get_connection
+from backend.repositories import agenda_repository
+from datetime import datetime
 
-
+# GET /agenda
 def listar_agendas():
-    conexion = get_connection()
-    cursor = conexion.cursor(dictionary=True)
-
-    consulta = """
-        SELECT id, dia_semana,
-               CAST(hora_inicio AS CHAR) AS hora_inicio,
-               CAST(hora_fin AS CHAR) AS hora_fin,
-               duracion_turno, id_medico, id_consultorio
-        FROM agenda
-        ORDER BY id
-    """
-
-    cursor.execute(consulta)
-    agendas = cursor.fetchall()
-
-    cursor.close()
-    conexion.close()
-
-    return agendas
+    return agenda_repository.listar_agendas()
 
 
+# GET /agenda/{id}
 def obtener_agenda_por_id(id_agenda):
-    conexion = get_connection()
-    cursor = conexion.cursor(dictionary=True)
-
-    consulta = """
-        SELECT id, dia_semana,
-               CAST(hora_inicio AS CHAR) AS hora_inicio,
-               CAST(hora_fin AS CHAR) AS hora_fin,
-               duracion_turno, id_medico, id_consultorio
-        FROM agenda
-        WHERE id = %s
-    """
-
-    cursor.execute(consulta, (id_agenda,))
-    agenda = cursor.fetchone()
-
-    cursor.close()
-    conexion.close()
-
-    return agenda
+    return agenda_repository.obtener_agenda_por_id(id_agenda)
 
 
+# Comprobar si existe un consultorio
 def existe_consultorio(id_consultorio):
-    conexion = get_connection()
-    cursor = conexion.cursor()
-
-    consulta = "SELECT id FROM consultorios WHERE id = %s"
-
-    cursor.execute(consulta, (id_consultorio,))
-    consultorio = cursor.fetchone()
-
-    cursor.close()
-    conexion.close()
-
-    return consultorio is not None
+    return agenda_repository.existe_consultorio(id_consultorio)
 
 
-def crear_agenda(dia_semana, hora_inicio, hora_fin, duracion_turno, id_medico, id_consultorio):
-    conexion = get_connection()
-    cursor = conexion.cursor()
+# POST /agenda
+def crear_agenda(dia_semana, hora_inicio, hora_fin,
+                 duracion_turno, id_medico, id_consultorio):
 
-    consulta = """
-        INSERT INTO agenda
-        (dia_semana, hora_inicio, hora_fin, duracion_turno, id_medico, id_consultorio)
-        VALUES (%s, %s, %s, %s, %s, %s)
-    """
-
-    datos = (dia_semana, hora_inicio, hora_fin, duracion_turno, id_medico, id_consultorio)
-
-    cursor.execute(consulta, datos)
-    conexion.commit()
-
-    id_nuevo = cursor.lastrowid
-
-    cursor.close()
-    conexion.close()
-
-    return id_nuevo
+    return agenda_repository.crear_agenda(
+        dia_semana, hora_inicio, hora_fin,
+        duracion_turno, id_medico, id_consultorio
+    )
 
 
+# Comprobar superposicion de horarios
+def hay_superposicion(dia_semana, hora_inicio, hora_fin,
+                      id_medico, id_consultorio, id_excluir=None):
 
-def hay_superposicion(dia_semana, hora_inicio, hora_fin, id_medico, id_consultorio, id_excluir=None):
-    conexion = get_connection()
-    cursor = conexion.cursor()
-
-    consulta = """
-        SELECT id FROM agenda
-        WHERE dia_semana = %s
-        AND (id_medico = %s OR id_consultorio = %s)
-        AND hora_inicio < %s
-        AND hora_fin > %s
-    """
-
-    datos = [dia_semana, id_medico, id_consultorio, hora_fin, hora_inicio]
-
-    if id_excluir is not None:
-        consulta += " AND id != %s"
-        datos.append(id_excluir)
-
-    cursor.execute(consulta, datos)
-    resultado = cursor.fetchone()
-
-    cursor.close()
-    conexion.close()
-
-    return resultado is not None
+    return agenda_repository.hay_superposicion(
+        dia_semana, hora_inicio, hora_fin,
+        id_medico, id_consultorio, id_excluir
+    )
 
 
+# PATCH /agenda/{id}
 def modificar_agenda(id_agenda, datos):
-    campos = ["dia_semana", "hora_inicio", "hora_fin",
-              "duracion_turno", "id_medico", "id_consultorio"]
+    return agenda_repository.modificar_agenda(id_agenda, datos)
 
-    cambios = []
-    valores = []
 
-    for campo in campos:
-        if campo in datos:
-            cambios.append(campo + " = %s")
-            valores.append(datos[campo])
+# Validar que el dia de la semana sea correcto
+def validar_dia_semana(dia_semana):
 
-    consulta = "UPDATE agenda SET " + ", ".join(cambios)
-    consulta += " WHERE id = %s"
+    dias_validos = [
+        "Lunes", "Martes", "Miercoles",
+        "Jueves", "Viernes", "Sabado", "Domingo"
+    ]
 
-    valores.append(id_agenda)
+    return dia_semana in dias_validos
 
-    conexion = get_connection()
-    cursor = conexion.cursor()
 
-    cursor.execute(consulta, valores)
-    conexion.commit()
+# Validar y preparar los horarios de una agenda
+def validar_horarios(hora_inicio, hora_fin):
 
-    cursor.close()
-    conexion.close()
+    try:
+        inicio = datetime.strptime(hora_inicio, "%H:%M")
+        fin = datetime.strptime(hora_fin, "%H:%M")
+
+    except (ValueError, TypeError):
+        return None, None, "Horario inválido. Usar HH:MM"
+
+    if inicio >= fin:
+        return None, None, "La hora de inicio debe ser anterior a la de fin"
+
+    hora_inicio = inicio.strftime("%H:%M:%S")
+    hora_fin = fin.strftime("%H:%M:%S")
+
+    return hora_inicio, hora_fin, None

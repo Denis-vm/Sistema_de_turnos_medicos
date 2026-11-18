@@ -1,6 +1,7 @@
 
 from flask import Blueprint, jsonify, request
 from backend.services.medicos_service import listar_medicos, obtener_medico_por_id, crear_medico, modificar_medico, eliminar_medico, listar_medicos_por_especialidad, obtener_agenda_medico
+from backend.validators.autenticacion_validador import validar_acceso
 medicos_bp = Blueprint("medicos", __name__)
 
 @medicos_bp.route("", methods=["GET"])
@@ -23,6 +24,21 @@ def obtener_medico(id_medico):
 # POST /medicos
 @medicos_bp.route("", methods=["POST"])
 def registrar_medico():
+
+    # Comprobar que el usuario esté autenticado
+    contenido, error, tipo_error = validar_acceso(
+        request.headers.get("Authorization", "")
+    )
+
+    if error is not None:
+
+        if tipo_error == "configuracion":
+            return jsonify({"error": "Error de autenticación"}), 500
+
+        return jsonify({
+            "error": "Token inválido o no proporcionado"
+        }), 401
+
     datos = request.get_json(silent=True)
 
     if not isinstance(datos, dict):
@@ -45,6 +61,20 @@ def registrar_medico():
 # PATCH /medicos/{id}
 @medicos_bp.route("/<int:id_medico>", methods=["PATCH"])
 def actualizar_medico(id_medico):
+
+    # Comprobar que el usuario esté autenticado
+    contenido, error, tipo_error = validar_acceso(
+        request.headers.get("Authorization", "")
+    )
+
+    if error is not None:
+
+        if tipo_error == "configuracion":
+            return jsonify({"error": "Error de autenticación"}), 500
+
+        return jsonify({
+            "error": "Token inválido o no proporcionado"
+        }), 401
 
     datos = request.get_json(silent=True)
 
@@ -74,6 +104,20 @@ def actualizar_medico(id_medico):
 @medicos_bp.route("/<int:id_medico>", methods=["DELETE"])
 def borrar_medico(id_medico):
 
+    # Comprobar que el usuario esté autenticado
+    contenido, error, tipo_error = validar_acceso(
+        request.headers.get("Authorization", "")
+    )
+
+    if error is not None:
+
+        if tipo_error == "configuracion":
+            return jsonify({"error": "Error de autenticación"}), 500
+
+        return jsonify({
+            "error": "Token inválido o no proporcionado"
+        }), 401
+
     resultado, error, tipo_error = eliminar_medico(id_medico)
 
     if error is not None:
@@ -89,12 +133,17 @@ def borrar_medico(id_medico):
 
 
 
+
+# GET /medicos/especialidad/{id}
 @medicos_bp.route("/especialidad/<int:id_especialidad>", methods=["GET"])
 def obtener_medicos_por_especialidad(id_especialidad):
+
     medicos = listar_medicos_por_especialidad(id_especialidad)
+
     return jsonify(medicos), 200
 
 
+# GET /medicos/{id}/agenda
 @medicos_bp.route("/<int:id_medico>/agenda", methods=["GET"])
 def consultar_agenda_medico(id_medico):
 
