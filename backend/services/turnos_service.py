@@ -1,6 +1,10 @@
+import secrets
 from datetime import datetime
 from backend.db import get_connection
 from backend.validators.pacientes import validar_datos_paciente
+from backend.services.email_service import enviar_correo
+from backend.services.qr_service import generar_qr
+
 
 def crear_turno(data):
     
@@ -235,11 +239,15 @@ def crear_turno(data):
 
             id_paciente = cursor.lastrowid
 
+        # Generar un código único de confirmación.
+        codigo_confirmacion = secrets.token_hex(8)
+
         # Crear el turno.
         sql_crear_turno = """
             INSERT INTO turnos (
                 fecha_hora,
                 estado,
+                codigo_enviado_mail,
                 modalidad_pago,
                 importe,
                 id_paciente,
@@ -247,13 +255,13 @@ def crear_turno(data):
                 id_consultorio,
                 id_cobertura
             )
-            VALUES (%s, 'reservado', %s, NULL, %s, %s, %s, %s)
+            VALUES (%s, 'reservado', %s, %s, NULL, %s, %s, %s, %s)
         """
-
         cursor.execute(
             sql_crear_turno,
             (
                 fecha_hora,
+                codigo_confirmacion,
                 modalidad_pago,
                 id_paciente,
                 id_medico,
@@ -279,8 +287,110 @@ def crear_turno(data):
         conexion.close()
 
 
-# OBTENER TODOS LOS TURNOS
+# OBTENER LOS DATOS DE UN TURNO PARA ENVIAR EL CORREO
+def obtener_datos_correo_turno(id_turno):
 
+    conexion = get_connection()
+    cursor = conexion.cursor(dictionary=True)
+
+    try:
+        sql = """
+            SELECT
+                t.id,
+                t.fecha_hora,
+                t.codigo_enviado_mail,
+                p.nombre AS nombre_paciente,
+                p.apellido AS apellido_paciente,
+                p.email,
+                m.nombre AS nombre_medico,
+                m.apellido AS apellido_medico,
+                e.nombre AS especialidad,
+                c.numero AS numero_consultorio,
+                c.piso
+            FROM turnos t
+            INNER JOIN pacientes p
+                ON p.id = t.id_paciente
+            INNER JOIN medicos m
+                ON m.id = t.id_medico
+            INNER JOIN especialidades e
+                ON e.id = m.id_especialidades
+            INNER JOIN consultorios c
+                ON c.id = t.id_consultorio
+            WHERE t.id = %s
+        """
+
+        cursor.execute(sql, (id_turno,))
+
+        return cursor.fetchone()
+
+    finally:
+        cursor.close()
+        conexion.close()
+
+
+# ENVIAR CORREO DE CONFIRMACIÓN DEL TURNO
+def enviar_confirmacion_turno(id_turno):
+
+    # Obtener los datos de la reserva.
+    datos = obtener_datos_correo_turno(id_turno)
+
+    if not datos:
+        raise ValueError("No se encontraron los datos del turno.")
+
+    # Obtener y formatear la fecha y hora.
+    fecha_hora = datos['fecha_hora']
+
+    fecha = fecha_hora.strftime('%d/%m/%Y')
+    hora = fecha_hora.strftime('%H:%M')
+
+    # Obtener el código de confirmación.
+    codigo = datos['codigo_enviado_mail']
+
+    # Generar la imagen QR.
+    imagen_qr = generar_qr(codigo)
+
+    # Preparar el asunto.
+    asunto = "Confirmación de turno - Centro Médico Salud Integral"
+
+    # Preparar el mensaje de texto.
+    mensaje_texto = f"""
+    Hola {datos['nombre_paciente']} {datos['apellido_paciente']},
+
+    Tu turno médico fue reservado correctamente.
+
+    DATOS DEL TURNO
+
+    Médico: {datos['nombre_medico']} {datos['apellido_medico']}
+    Especialidad: {datos['especialidad']}
+    Fecha: {fecha}
+    Hora: {hora}
+    Consultorio: {datos['numero_consultorio']}
+    Piso: {datos['piso']}
+
+    CÓDIGO DE CONFIRMACIÓN
+
+    {codigo}
+
+    Adjuntamos el código QR que deberás presentar al llegar
+    al centro médico para realizar el check-in en recepción.
+
+    Saludos,
+    Centro Médico Salud Integral
+    """
+
+    # Enviar el correo con el QR adjunto.
+    enviar_correo(
+        destinatario=datos['email'],
+        asunto=asunto,
+        mensaje_texto=mensaje_texto,
+        archivo_adjunto=imagen_qr,
+        nombre_adjunto="codigo_qr_turno.png"
+    )
+
+    return True
+
+
+# OBTENER TODOS LOS TURNOS
 def obtener_todos_los_turnos():
 
     conexion = get_connection()
@@ -313,7 +423,6 @@ def obtener_todos_los_turnos():
 
 
 # OBTENER UN TURNO POR ID
-
 def obtener_turno_por_id(id_turno):
 
     conexion = get_connection()
@@ -322,19 +431,30 @@ def obtener_turno_por_id(id_turno):
     try:
         sql = """
             SELECT
-                id,
-                fecha_hora,
-                estado,
-                codigo_enviado_mail,
-                horario_codigo_recepcionado,
-                modalidad_pago,
-                importe,
-                id_paciente,
-                id_medico,
-                id_consultorio,
-                id_cobertura
-            FROM turnos
-            WHERE id = %s
+                t.id,
+                t.fecha_hora,
+                t.estado,
+                t.codigo_enviado_mail,
+                t.horario_codigo_recepcionado,
+                t.modalidad_pago,
+                t.importe,
+                t.id_paciente,
+                t.id_medico,
+                m.nombre AS nombre_medico,
+                m.apellido AS apellido_medico,
+                e.nombre AS especialidad,
+                t.id_consultorio,
+                c.numero AS numero_consultorio,
+                c.piso,
+                t.id_cobertura
+            FROM turnos t
+            INNER JOIN medicos m
+                ON m.id = t.id_medico
+            INNER JOIN especialidades e
+                ON e.id = m.id_especialidades
+            INNER JOIN consultorios c
+                ON c.id = t.id_consultorio
+            WHERE t.id = %s
         """
 
         cursor.execute(sql, (id_turno,))
@@ -346,7 +466,6 @@ def obtener_turno_por_id(id_turno):
 
 
 # CANCELAR UN TURNO
-
 def cancelar_turno(id_turno):
 
     conexion = get_connection()
@@ -376,7 +495,6 @@ def cancelar_turno(id_turno):
 
 
 # CAMBIAR ESTADO DEL TURNO
-
 def cambiar_estado_turno(id_turno, estado):
 
     conexion = get_connection()
@@ -405,8 +523,9 @@ def cambiar_estado_turno(id_turno, estado):
         conexion.close()
 
 
-# CHECK-IN MEDIANTE CÓDIGO
 
+
+# CHECK-IN MEDIANTE CÓDIGO
 def realizar_checkin(id_turno, codigo):
 
     conexion = get_connection()

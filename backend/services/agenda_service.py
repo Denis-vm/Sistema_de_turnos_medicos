@@ -288,3 +288,142 @@ def obtener_disponibilidad_medico(id_medico, fecha):
     conexion.close()
 
     return horarios_disponibles
+
+
+# OBTENER LA DISPONIBILIDAD DE UN MEDICO PARA VARIOS DIAS
+def obtener_disponibilidad_medico_rango(id_medico, fecha_inicio, cantidad_dias=14):
+
+    conexion = get_connection()
+    cursor = conexion.cursor(dictionary=True)
+
+    try:
+        # Definimos el inicio y el final del periodo.
+        desde = datetime.combine(fecha_inicio, datetime.min.time())
+        hasta = datetime.combine(
+            fecha_inicio + timedelta(days=cantidad_dias),
+            datetime.min.time()
+        )
+
+        # Buscamos todas las agendas del médico en ese periodo.
+        consulta_agendas = """
+            SELECT
+                id,
+                fecha_hora_inicio,
+                fecha_hora_fin,
+                duracion_turno,
+                id_consultorio
+            FROM agenda
+            WHERE id_medico = %s
+              AND fecha_hora_inicio >= %s
+              AND fecha_hora_inicio < %s
+            ORDER BY fecha_hora_inicio
+        """
+
+        cursor.execute(consulta_agendas, (id_medico, desde, hasta))
+        agendas = cursor.fetchall()
+
+        # Buscamos todos los turnos ocupados del mismo periodo.
+        consulta_turnos = """
+            SELECT
+                t.fecha_hora,
+                a.id AS id_agenda,
+                a.duracion_turno
+            FROM turnos t
+            INNER JOIN agenda a
+                ON a.id_medico = t.id_medico
+                AND a.id_consultorio = t.id_consultorio
+                AND t.fecha_hora >= a.fecha_hora_inicio
+                AND t.fecha_hora < a.fecha_hora_fin
+            WHERE t.id_medico = %s
+              AND t.fecha_hora >= %s
+              AND t.fecha_hora < %s
+              AND t.estado IN (
+                  'reservado',
+                  'confirmado',
+                  'atendido',
+                  'ausente'
+              )
+        """
+
+        cursor.execute(consulta_turnos, (id_medico, desde, hasta))
+        turnos_ocupados = cursor.fetchall()
+
+        # Agrupamos los turnos ocupados por agenda.
+        ocupados_por_agenda = {}
+
+        for turno in turnos_ocupados:
+            id_agenda = turno["id_agenda"]
+
+            if id_agenda not in ocupados_por_agenda:
+                ocupados_por_agenda[id_agenda] = []
+
+            ocupados_por_agenda[id_agenda].append(turno)
+
+        # Generamos los horarios disponibles.
+        dias_disponibles = {}
+
+        for agenda in agendas:
+
+            horario_actual = agenda["fecha_hora_inicio"]
+            horario_fin = agenda["fecha_hora_fin"]
+            duracion = agenda["duracion_turno"]
+
+            turnos_del_dia = ocupados_por_agenda.get(
+                agenda["id"],
+                []
+            )
+
+            while horario_actual + timedelta(minutes=duracion) <= horario_fin:
+
+                horario_fin_turno = horario_actual + timedelta(
+                    minutes=duracion
+                )
+
+                ocupado = False
+
+                for turno in turnos_del_dia:
+
+                    inicio_ocupado = turno["fecha_hora"]
+                    fin_ocupado = inicio_ocupado + timedelta(
+                        minutes=turno["duracion_turno"]
+                    )
+
+                    if (
+                        horario_actual < fin_ocupado
+                        and horario_fin_turno > inicio_ocupado
+                    ):
+                        ocupado = True
+                        break
+
+                if not ocupado:
+
+                    fecha_texto = horario_actual.strftime("%Y-%m-%d")
+
+                    if fecha_texto not in dias_disponibles:
+                        dias_disponibles[fecha_texto] = []
+
+                    dias_disponibles[fecha_texto].append({
+                        "fecha_hora": horario_actual.strftime(
+                            "%Y-%m-%d %H:%M:%S"
+                        ),
+                        "hora": horario_actual.strftime("%H:%M"),
+                        "id_agenda": agenda["id"],
+                        "id_consultorio": agenda["id_consultorio"]
+                    })
+
+                horario_actual += timedelta(minutes=duracion)
+
+        # Convertimos el resultado al formato que utilizará el frontend.
+        resultado = []
+
+        for fecha, horarios in dias_disponibles.items():
+            resultado.append({
+                "fecha": fecha,
+                "horarios": horarios
+            })
+
+        return resultado
+
+    finally:
+        cursor.close()
+        conexion.close()

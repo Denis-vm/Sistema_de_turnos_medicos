@@ -6,10 +6,12 @@ from flask import Flask, render_template, request
 from frontend.api import (
     obtener_especialidades,
     obtener_coberturas,
+    obtener_datos_iniciales,
     obtener_medicos,
     obtener_disponibilidad,
     obtener_agenda_disponible,
-    enviar_turno
+    enviar_turno,
+    obtener_turno_por_id
 )
 
 
@@ -47,11 +49,10 @@ def especialidades():
 @app.route('/reserva/turnos', methods=['GET', 'POST'])
 def solicitar_turno():
 
-    especialidades_lista = obtener_especialidades()
-    coberturas_lista = obtener_coberturas()
-
     # GET: iniciar la solicitud de turno.
     if request.method == 'GET':
+
+        especialidades_lista, coberturas_lista = obtener_datos_iniciales()
 
         return render_template(
             'reserva/turnos.html',
@@ -87,8 +88,7 @@ def solicitar_turno():
 
         return render_template(
             'reserva/turnos.html',
-            especialidades=especialidades_lista,
-            coberturas=coberturas_lista,
+            coberturas=obtener_coberturas(),
             etapa=2,
             datos_paciente=datos_paciente
         )
@@ -98,8 +98,7 @@ def solicitar_turno():
 
         return render_template(
             'reserva/turnos.html',
-            especialidades=especialidades_lista,
-            coberturas=coberturas_lista,
+            especialidades=obtener_especialidades(),
             etapa=1,
             datos_paciente=datos_paciente
         )
@@ -144,8 +143,6 @@ def solicitar_turno():
 
         return render_template(
             'reserva/turnos.html',
-            especialidades=especialidades_lista,
-            coberturas=coberturas_lista,
             etapa=3,
             medicos=medicos_lista,
             datos_paciente=datos_paciente
@@ -156,8 +153,7 @@ def solicitar_turno():
 
         return render_template(
             'reserva/turnos.html',
-            especialidades=especialidades_lista,
-            coberturas=coberturas_lista,
+            coberturas=obtener_coberturas(),
             etapa=2,
             datos_paciente=datos_paciente
         )
@@ -182,8 +178,6 @@ def solicitar_turno():
 
         return render_template(
             'reserva/turnos.html',
-            especialidades=especialidades_lista,
-            coberturas=coberturas_lista,
             etapa=4,
             id_medico=id_medico,
             agenda_disponible=agenda_disponible,
@@ -216,8 +210,6 @@ def solicitar_turno():
 
         return render_template(
             'reserva/turnos.html',
-            especialidades=especialidades_lista,
-            coberturas=coberturas_lista,
             etapa=3,
             medicos=medicos_lista,
             datos_paciente=datos_paciente
@@ -280,8 +272,6 @@ def solicitar_turno():
 
             return render_template(
                 'reserva/turnos.html',
-                especialidades=especialidades_lista,
-                coberturas=coberturas_lista,
                 etapa=4,
                 id_medico=id_medico,
                 agenda_disponible=agenda_disponible,
@@ -334,19 +324,19 @@ def solicitar_turno():
             respuesta_turno = enviar_turno(datos_turno)
 
             id_turno = respuesta_turno.get('id')
-
             if not id_turno:
                 return 'No se pudo confirmar la creación del turno', 500
+
+            datos_turno = obtener_turno_por_id(id_turno)
+            if not datos_turno:
+                return 'El turno fue reservado, pero no se pudieron obtener sus datos.', 500
 
             # Mostrar la confirmación.
             return render_template(
                 'reserva/turnos.html',
-                especialidades=especialidades_lista,
-                coberturas=coberturas_lista,
                 etapa=5,
                 id_turno=id_turno,
-                fecha_hora=fecha_hora,
-                id_medico=id_medico,
+                datos_turno=datos_turno,
                 modalidad_pago=modalidad_pago,
                 datos_paciente=datos_paciente
             )
@@ -366,8 +356,6 @@ def solicitar_turno():
 
             return render_template(
                 'reserva/turnos.html',
-                especialidades=especialidades_lista,
-                coberturas=coberturas_lista,
                 etapa=4,
                 id_medico=id_medico,
                 agenda_disponible=obtener_agenda_disponible(id_medico),

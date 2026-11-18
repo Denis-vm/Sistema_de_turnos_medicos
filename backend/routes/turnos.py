@@ -4,6 +4,7 @@ from backend.services.turnos_service import (
     obtener_todos_los_turnos,
     obtener_turno_por_id,
     crear_turno,
+    enviar_confirmacion_turno,
     cancelar_turno,
     cambiar_estado_turno,
     realizar_checkin
@@ -54,6 +55,7 @@ def get_turno(id_turno):
         }), 500
 
 
+
 # CREAR UN TURNO
 @turnos_bp.route('/turnos', methods=['POST'])
 def post_turno():
@@ -71,9 +73,29 @@ def post_turno():
         # Crear la reserva.
         nuevo_id = crear_turno(data)
 
+        # Intentar enviar el correo de confirmación.
+        try:
+            enviar_confirmacion_turno(nuevo_id)
+
+            correo_enviado = True
+            mensaje_correo = 'Correo de confirmación enviado correctamente.'
+
+        except Exception as error:
+            # La reserva ya está creada.
+            # Si falla el correo, no se cancela el turno.
+            print(f'Error al enviar el correo: {error}')
+
+            correo_enviado = False
+            mensaje_correo = (
+                'El turno fue reservado, pero no se pudo enviar '
+                'el correo de confirmación.'
+            )
+
         return jsonify({
             'mensaje': 'Turno reservado correctamente',
-            'id': nuevo_id
+            'id': nuevo_id,
+            'correo_enviado': correo_enviado,
+            'mensaje_correo': mensaje_correo
         }), 201
 
     except ValueError as e:
@@ -81,7 +103,7 @@ def post_turno():
         return jsonify({'error': str(e)}), 400
 
     except Exception as e:
-        # Errores inesperados del servidor.
+        # Errores inesperados al crear la reserva.
         print(f'Error al crear el turno: {e}')
 
         return jsonify({

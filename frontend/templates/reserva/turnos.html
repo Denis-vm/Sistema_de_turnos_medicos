@@ -499,58 +499,81 @@
                 </div>
             </div>
 
-        </section>
-
     <!-- ===================================== -->
     <!-- PASO 5: CONFIRMACION DEL TURNO         -->
     <!-- ===================================== -->
 
     {% elif etapa == 5 %}
+    <section class="text-center">
+        <div class="card shadow border-0">
+            <div class="card-body p-5">
 
-        <section class="text-center">
-            <div class="card shadow border-0">
-                <div class="card-body p-5">
+                <h3 class="text-success fw-bold mb-4">
+                    ¡Tu turno fue reservado correctamente!
+                </h3>
 
-                    <h3 class="text-success fw-bold mb-4">
-                        ¡Tu turno fue reservado correctamente!
-                    </h3>
+                <p class="text-muted">
+                    Estos son los datos de tu reserva.
+                    También recibirás un correo electrónico con tu código QR de confirmación.
+                </p>
 
-                    <p class="text-muted">
-                        Estos son los datos de tu reserva.
-                    </p>
+                <hr>
 
-                    <hr>
+                <p>
+                    <strong>Número de turno:</strong>
+                    {{ datos_turno.id }}
+                </p>
 
-                    <p>
-                        <strong>Número de turno:</strong>
-                        {{ id_turno }}
-                    </p>
+                <p>
+                    <strong>Paciente:</strong>
+                    {{ datos_paciente.nombre }} {{ datos_paciente.apellido }}
+                </p>
 
-                    <p>
-                        <strong>Médico:</strong>
-                        {{ id_medico }}
-                    </p>
+                <p>
+                    <strong>Médico:</strong>
+                    {{ datos_turno.nombre_medico }} {{ datos_turno.apellido_medico }}
+                </p>
 
-                    <p>
-                        <strong>Fecha y hora:</strong>
-                        {{ fecha_hora }}
-                    </p>
+                <p>
+                    <strong>Especialidad:</strong>
+                    {{ datos_turno.especialidad }}
+                </p>
 
-                    <p>
-                        <strong>Modalidad de pago:</strong>
-                        {{ modalidad_pago }}
-                    </p>
+                <p>
+                    <strong>Fecha y hora:</strong>
+                    {{ datos_turno.fecha_hora }}
+                </p>
 
-                    <hr>
+                <p>
+                    <strong>Consultorio:</strong>
+                    {{ datos_turno.numero_consultorio }}
+                </p>
 
-                    <a href="{{ url_for('index') }}"
-                       class="btn btn-primary">
-                        Volver al inicio
-                    </a>
+                <p>
+                    <strong>Piso:</strong>
+                    {{ datos_turno.piso }}
+                </p>
 
-                </div>
+                <p>
+                    <strong>Modalidad de pago:</strong>
+                    {{ modalidad_pago }}
+                </p>
+
+                <hr>
+
+                <p class="text-muted">
+                    Recordá presentar el código QR del correo electrónico al llegar al centro médico
+                    para registrar tu ingreso.
+                </p>
+
+                <a href="{{ url_for('index') }}" class="btn btn-primary">
+                    Volver al inicio
+                </a>
+
             </div>
-        </section>
+        </div>
+    </section>
+
 
 
     {% endif %}
