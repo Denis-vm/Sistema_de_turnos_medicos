@@ -1,0 +1,39 @@
+*  {
+
+    text-decoration: none;
+    margin: 0;
+    padding: 0;
+}
+a {
+    text-decoration: none;
+    color: black;
+ }
+
+.tarjeta-principal { 
+    border-radius: 15px;
+    box-shadow: 2px 8px 12px  16px  lightblue;
+ 
+}
+
+.efecto:hover {
+    box-shadow: 1px 3px 5px  8px  lightblue;
+    transform:  translateY(-10px);
+    transition: 1s ease;
+
+
+} 
+
+.efecto2:hover {
+    color: lightblue;
+
+
+}
+
+.error {
+    display: flex;
+    flex-direction: column; 
+    justify-content: center; 
+    align-items: center;    
+    min-height: 100vh;     
+
+}
