@@ -68,7 +68,7 @@ def contar_medicos_asociados(id_especialidad):
     sql = """
         SELECT COUNT(*) AS total
         FROM medicos
-        WHERE especialidad_id = %s
+        WHERE id_especialidades = %s
     """
 
     resultado = ejecutar_consulta(

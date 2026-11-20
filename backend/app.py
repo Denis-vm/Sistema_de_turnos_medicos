@@ -1,5 +1,5 @@
 
-from flask import Flask
+from flask import Flask, jsonify
 
 from backend.constants import BASE_URL
 
@@ -39,6 +39,21 @@ app.register_blueprint(consultorios_bp, url_prefix=BASE_URL)
 
 # Endpoints de autenticacion: login, refresh y logout
 app.register_blueprint(autenticacion_bp, url_prefix="/auth")
+
+@app.errorhandler(404)
+def page_not_found(e):
+    return jsonify({
+        "error": "recurso no encontrado",
+        "mensaje": "la ruta solicitada no existe en la api"
+    }), 404
+
+
+@app.errorhandler(500)
+def internal_server_error(e):
+    return jsonify({
+        "error": "error interno del servidor",
+        "mensaje": "ocurrio un problema inesperado en el servidor"
+    }), 500
 
 if __name__ == "__main__":
     app.run(

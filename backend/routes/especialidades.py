@@ -14,9 +14,7 @@ from backend.validators.especialidades_validator import (
     validar_modificacion_especialidad
 )
 
-
 especialidades_bp = Blueprint("especialidades", __name__)
-
 
 # GET /especialidades
 @especialidades_bp.route("/especialidades", methods=["GET"])
@@ -31,7 +29,6 @@ def get_especialidades():
             "error": "Error al obtener especialidades",
             "detalle": str(e)
         }), 500
-
 
 # GET /especialidades/<id>
 @especialidades_bp.route(

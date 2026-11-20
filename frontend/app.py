@@ -429,7 +429,7 @@ def configurar_agenda_medico(id_medico):
         error=error
     )
 
-# manejo de errores
+
 @app.errorhandler(404)
 def page_not_found(e):
     return render_template('404.html'), 404
