@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Administracion · Salud Integral{% endblock %}
+{% block nav %}{% endblock %}
+
+{% block content %}
+<div>
+    <header>
+        <div>
+            <p>Hoy</p>
+            <h1>Resumen de Turnos</h1>
+        </div>
+        <p>fecha</p>
+    </header>
+
+    {# ---- KPIs ----#}
+    <div>
+        {% for clave, etiqueta in estados.items() %}
+        <button>
+            <span>{{ etiqueta }}</span>
+            <span>{{ agenda.conteo[clave] }}</span>
+        </button>
+        {% endfor %}
+    </div>
+    <div>
+        <div><span>Ocupación del día</span><strong>{{ agenda.ocupacion }}%</strong></div>
+        <div><span style="width: {{agenda.ocupacion}}%;"></span></div>
+    </div>
+
+    {# ---- Agenda General ---- #}
+    <section>
+            <div>
+                <h2>Agenda General</h2>
+                <div>
+                    <button>Todos</button>
+                    <button>Mañana</button>
+                    <button>Tarde</button>
+                </div>
+            </div>
+
+            <div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Doctor</th>
+                            <th>Cons.</th>
+                            {% for h in horas %}<th>{{ '%02d' % h }}:00 hs</th>{% endfor %}
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for f in agenda.filas %}
+                        <tr>
+                            <th>
+                                <strong>{{ f.nombre }}</strong>
+                                <small>{{ f. especialidad }}</small>
+                            </th>
+                            <td>{{ f.consultorio }}</td>
+                            {% for c in f.celdas %}
+                                {% if c %}<td><span>{{ c.label }}</span></td>
+                                {% else %}<td></td>{% endif %}
+                            {% endfor %}
+                        </tr>
+                        {% else %}
+                        <tr><td>No hay médicos atendiendo hoy.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+    </section>
+
+    {# ---- Consultorios ---- #}
+    <section>
+        <h2>Consultorios Asignados</h2>
+        <div>
+            {% for c in consultorios %}
+            <article>
+                <header><span>{{ c.numero }}</span><h3>{{ c.especialidad }}</h3></header>
+                <ul>
+                    {% for m in c.medicos %}<li><strong>{{ m.nombre }}</strong><span>{{ m.rango }}</span></li>
+                    {% else %}<li>Sin médicos asignados</li>{% endfor %}
+                </ul>
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+{% endblock %}
+
