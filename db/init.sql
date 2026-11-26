@@ -1,7 +1,7 @@
 -- Tabla especialidades
 CREATE DATABASE IF NOT EXISTS centro_medico;
 
-USE centro_medico;
+USE centro_medico1;
 
 CREATE TABLE IF NOT EXISTS especialidades (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS medicos (
     email VARCHAR(150),
     telefono VARCHAR(30),
     activo TINYINT(1) NOT NULL DEFAULT 1,
-    acepta_particular TINYINT(1) NOT NULL DEFAULT 1,
+    acepta_particular TINYINT NOT NULL DEFAULT 1,
     id_especialidades INT NOT NULL,
     FOREIGN KEY (id_especialidades)
         REFERENCES especialidades(id)

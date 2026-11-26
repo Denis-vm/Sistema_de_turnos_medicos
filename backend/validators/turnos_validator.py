@@ -1,3 +1,5 @@
+from backend.validators.pacientes import validar_datos_paciente
+
 # VALIDAR CREACIÓN DE TURNO
 def validar_nuevo_turno(data):
 
@@ -27,6 +29,12 @@ def validar_nuevo_turno(data):
 
     return True, None
 
+
+    # Validar los datos personales del paciente.
+    error_paciente = validar_datos_paciente(data)
+
+    if error_paciente:
+        return False, error_paciente
 
 # VALIDAR ESTADO
 def validar_estado_turno(data):

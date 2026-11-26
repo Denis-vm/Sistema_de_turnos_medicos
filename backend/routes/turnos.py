@@ -1,5 +1,5 @@
 from flask import Blueprint, jsonify, request
-
+import traceback
 from backend.services.turnos_service import (
     obtener_todos_los_turnos,
     obtener_turno_por_id,
@@ -7,7 +7,8 @@ from backend.services.turnos_service import (
     enviar_confirmacion_turno,
     cancelar_turno,
     cambiar_estado_turno,
-    realizar_checkin
+    realizar_checkin,
+    gestionar_turno
 )
 
 from backend.validators.turnos_validator import (
@@ -140,15 +141,20 @@ def post_turno():
         }), 201
 
     except ValueError as e:
+        print(f"ERROR DE VALIDACION AL CREAR TURNO: {e}")
+        traceback.print_exc()
+
         return jsonify({
             'error': str(e)
         }), 400
 
     except Exception as e:
         print(f'Error al crear el turno: {e}')
+        traceback.print_exc()
 
         return jsonify({
-            'error': 'Error interno al crear el turno'
+            'error': 'Error interno al crear el turno',
+            'detalle': str(e)
         }), 500
 
 
@@ -267,4 +273,41 @@ def post_checkin(id_turno):
         return jsonify({
             'error': 'Error al realizar el check-in',
             'detalle': str(e)
+        }), 500
+
+@turnos_bp.route('/gestionar', methods=['POST'])
+def gestionar_turno_publico():
+    try:
+        data = request.get_json()
+
+        if not data:
+            return jsonify({
+                'error': 'Se deben enviar los datos en formato JSON.'
+            }), 400
+
+        token = data.get('token')
+        accion = data.get('accion')
+
+        if not token or not accion:
+            return jsonify({
+                'error': 'Faltan el token o la acción.'
+            }), 400
+
+        resultado = gestionar_turno(token, accion)
+
+        return jsonify({
+            'mensaje': 'El turno fue actualizado correctamente.',
+            'id': resultado['id'],
+            'estado': resultado['estado']
+        }), 200
+
+    except ValueError as e:
+        return jsonify({
+            'error': str(e)
+        }), 400
+
+    except Exception:
+        traceback.print_exc()
+        return jsonify({
+            'error': 'Ocurrió un error al gestionar el turno.'
         }), 500

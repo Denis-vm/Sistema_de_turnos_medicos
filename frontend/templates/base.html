@@ -34,6 +34,31 @@
                     <li class="nav-item">
                         <a class="btn btn-link text-white text-decoration-none" href="{{ url_for('solicitar_turno') }}">SOLICITAR TURNO</a>
                     </li>
+
+                    {% if session.get('access_token') %}
+                        <li class="nav-item">
+                            <a class="btn btn-link text-white text-decoration-none"
+                            href="{{ url_for('recepcion_checkin') }}">
+                                REGISTRAR LLEGADA
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <form method="POST" action="{{ url_for('logout') }}">
+                                <button type="submit" class="btn btn-link text-white text-decoration-none">
+                                    CERRAR SESIÓN
+                                </button>
+                            </form>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="btn btn-link text-white text-decoration-none"
+                            href="{{ url_for('acceso_admin') }}">
+                                ACCESO ADMINISTRATIVO
+                            </a>
+                        </li>
+                    {% endif %}
+
                 </ul>
 
             </div>

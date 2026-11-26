@@ -117,13 +117,20 @@
                         <div class="mb-3">
                             <label for="dni" class="form-label">DNI</label>
                             <input type="text"
-                                   class="form-control"
-                                   id="dni"
-                                   name="dni"
-                                   maxlength="20"
-                                   placeholder="Ingresá tu DNI"
-                                   value="{{ datos_paciente.get('dni', '') }}"
-                                   required>
+                                class="form-control"
+                                id="dni"
+                                name="dni"
+                                maxlength="8"
+                                minlength="8"
+                                pattern="[0-9]{8}"
+                                inputmode="numeric"
+                                placeholder="Ingresá tu DNI (8 números)"
+                                title="El DNI debe tener exactamente 8 números."
+                                value="{{ datos_paciente.get('dni', '') }}"
+                                required>
+                            <div class="form-text">
+                                Ejemplo: 12345678
+                            </div>
                         </div>
 
                         <!-- NOMBRE Y APELLIDO -->
@@ -134,12 +141,14 @@
                                     Nombre
                                 </label>
                                 <input type="text"
-                                       class="form-control"
-                                       id="nombre"
-                                       name="nombre"
-                                       maxlength="75"
-                                       value="{{ datos_paciente.get('nombre', '') }}"
-                                       required>
+                                    class="form-control"
+                                    id="nombre"
+                                    name="nombre"
+                                    maxlength="75"
+                                    pattern="[\p{L}]+(?:[ \u0027\u002D][\p{L}]+)*"                                    title="Ingresá solamente letras, espacios, apóstrofes o guiones."
+                                    placeholder="Ingresá tu nombre"
+                                    value="{{ datos_paciente.get('nombre', '') }}"
+                                    required>
                             </div>
 
                             <div class="col-md-6 mb-3">
@@ -147,12 +156,14 @@
                                     Apellido
                                 </label>
                                 <input type="text"
-                                       class="form-control"
-                                       id="apellido"
-                                       name="apellido"
-                                       maxlength="75"
-                                       value="{{ datos_paciente.get('apellido', '') }}"
-                                       required>
+                                    class="form-control"
+                                    id="apellido"
+                                    name="apellido"
+                                    maxlength="75"
+                                    pattern="[\p{L}]+(?:[ \u0027\u002D][\p{L}]+)*"                                    title="Ingresá solamente letras, espacios, apóstrofes o guiones."
+                                    placeholder="Ingresá tu apellido"
+                                    value="{{ datos_paciente.get('apellido', '') }}"
+                                    required>
                             </div>
 
                         </div>
@@ -175,14 +186,16 @@
                             <label for="email" class="form-label">
                                 Correo electrónico
                             </label>
-                            <input type="email"
-                                   class="form-control"
-                                   id="email"
-                                   name="email"
-                                   maxlength="150"
-                                   placeholder="ejemplo@correo.com"
-                                   value="{{ datos_paciente.get('email', '') }}"
-                                   required>
+                            <input
+                                type="email"
+                                id="email"
+                                name="email"
+                                maxlength="150"
+                                placeholder="ejemplo@correo.com"
+                                pattern="[^@\s]+@[^@\s]+\.[^@\s]+"
+                                title="Ingresá un correo válido. Ejemplo: usuario@correo.com"
+                                value="{{ datos_paciente.get('email', '') }}"
+                                required>
                         </div>
 
                         <!-- TELEFONO -->
@@ -190,13 +203,22 @@
                             <label for="telefono" class="form-label">
                                 Teléfono
                             </label>
+
                             <input type="tel"
-                                   class="form-control"
-                                   id="telefono"
-                                   name="telefono"
-                                   maxlength="30"
-                                   placeholder="Ingresá tu teléfono"
-                                   value="{{ datos_paciente.get('telefono', '') }}">
+                                class="form-control"
+                                id="telefono"
+                                name="telefono"
+                                maxlength="10"
+                                minlength="10"
+                                pattern="[0-9]{10}"
+                                inputmode="numeric"
+                                placeholder="Ingresá tu teléfono"
+                                title="El teléfono debe tener exactamente 10 números."
+                                value="{{ datos_paciente.get('telefono', '') }}">
+
+                            <div class="form-text">
+                                Ejemplo: 1123456789 (10 números, sin espacios ni guiones).
+                            </div>
                         </div>
 
                         <!-- COBERTURA MEDICA -->

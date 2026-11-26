@@ -1,4 +1,6 @@
 import secrets
+import hashlib
+import os
 from datetime import datetime, timedelta
 
 from backend.db import get_connection
@@ -27,8 +29,19 @@ def obtener_nombre_dia(fecha):
 
 def hora_a_segundos(hora):
     """
-    Convierte una hora HH:MM:SS en segundos.
+    Convierte una hora en segundos desde las 00:00.
+    Acepta timedelta, datetime.time y texto HH:MM:SS.
     """
+
+    if isinstance(hora, timedelta):
+        return int(hora.total_seconds())
+
+    if hasattr(hora, "hour"):
+        return (
+            hora.hour * 3600
+            + hora.minute * 60
+            + hora.second
+        )
 
     partes = str(hora).split(":")
 
@@ -167,14 +180,15 @@ def crear_turno(data):
             SELECT
                 id,
                 duracion_turno,
-                TIME_FORMAT(hora_inicio, '%H:%i:%s') AS hora_inicio,
-                TIME_FORMAT(hora_fin, '%H:%i:%s') AS hora_fin
+                hora_inicio,
+                hora_fin
             FROM agenda
             WHERE id_medico = %s
-              AND id_consultorio = %s
-              AND dia_semana = %s
+            AND id_consultorio = %s
+            AND dia_semana = %s
             FOR UPDATE
         """
+
 
         cursor.execute(
             sql_agenda,
@@ -513,6 +527,7 @@ def obtener_datos_correo_turno(id_turno):
 # ENVIAR CORREO DE CONFIRMACIÓN
 # --------------------------------------------------
 
+
 def enviar_confirmacion_turno(id_turno):
 
     datos = obtener_datos_correo_turno(id_turno)
@@ -521,13 +536,66 @@ def enviar_confirmacion_turno(id_turno):
         raise ValueError("No se encontraron los datos del turno.")
 
     fecha_hora = datos["fecha_hora"]
-
     fecha = fecha_hora.strftime("%d/%m/%Y")
     hora = fecha_hora.strftime("%H:%M")
 
+    # El código QR se mantiene independiente del token de gestión.
     codigo = datos["codigo_enviado_mail"]
-
     imagen_qr = generar_qr(codigo)
+
+    # Generar un token seguro para cancelar.
+    token = secrets.token_urlsafe(32)
+
+    # Guardar solamente el hash del token en la base de datos.
+    token_hash = hashlib.sha256(
+        token.encode("utf-8")
+    ).hexdigest()
+
+    # El enlace tendrá una validez de 48 horas.
+    fecha_expiracion = datetime.now() + timedelta(hours=48)
+
+    conexion = get_connection()
+    cursor = conexion.cursor()
+
+    try:
+        sql = """
+            UPDATE turnos
+            SET token_gestion_hash = %s,
+                token_gestion_expira_en = %s
+            WHERE id = %s
+              AND estado = 'reservado'
+        """
+
+        cursor.execute(
+            sql,
+            (token_hash, fecha_expiracion, id_turno)
+        )
+
+        if cursor.rowcount == 0:
+            raise ValueError(
+                "No se pudo generar el enlace de gestión del turno."
+            )
+
+        conexion.commit()
+
+    except Exception:
+        conexion.rollback()
+        raise
+
+    finally:
+        cursor.close()
+        conexion.close()
+
+    # Construir enlace del frontend
+    frontend_url = os.getenv(
+        "FRONTEND_URL",
+        "http://localhost:5000"
+    ).rstrip("/")
+
+    enlace_cancelar = (
+        f"{frontend_url}/turno/gestionar"
+        f"?token={token}&accion=cancelar"
+    )
 
     asunto = "Confirmación de turno - Centro Médico Salud Integral"
 
@@ -545,6 +613,11 @@ Hora: {hora}
 Consultorio: {datos['numero_consultorio']}
 Piso: {datos['piso']}
 
+Para cancelar tu turno, ingresá en:
+{enlace_cancelar}
+
+Estos enlaces son válidos durante 48 horas.
+
 CÓDIGO DE CONFIRMACIÓN
 
 {codigo}
@@ -556,10 +629,61 @@ Saludos,
 Centro Médico Salud Integral
 """
 
+    mensaje_html = f"""
+    <html>
+        <body>
+            <h2>¡Hola {datos['nombre_paciente']}!</h2>
+
+            <p>Tu turno médico fue reservado correctamente.</p>
+
+            <h3>Datos del turno</h3>
+
+            <ul>
+                <li><strong>Médico:</strong>
+                    {datos['nombre_medico']} {datos['apellido_medico']}
+                </li>
+                <li><strong>Especialidad:</strong>
+                    {datos['especialidad']}
+                </li>
+                <li><strong>Fecha:</strong> {fecha}</li>
+                <li><strong>Hora:</strong> {hora}</li>
+                <li><strong>Consultorio:</strong>
+                    {datos['numero_consultorio']}
+                </li>
+                <li><strong>Piso:</strong> {datos['piso']}</li>
+            </ul>
+
+            <h3>Gestioná tu turno</h3>
+
+            <p>
+                <a href="{enlace_cancelar}"
+                   style="background-color:#dc3545;color:white;
+                   padding:12px 20px;text-decoration:none;
+                   border-radius:5px;display:inline-block;">
+                    Cancelar turno
+                </a>
+            </p>
+
+            <p>Los enlaces son válidos durante 48 horas.</p>
+
+            <h3>Código de confirmación</h3>
+            <p>{codigo}</p>
+
+            <p>
+                Adjuntamos el código QR que deberás presentar
+                al llegar al centro médico para realizar el check-in.
+            </p>
+
+            <p>Saludos,<br>Centro Médico Salud Integral</p>
+        </body>
+    </html>
+    """
+
     enviar_correo(
         destinatario=datos["email"],
         asunto=asunto,
         mensaje_texto=mensaje_texto,
+        mensaje_html=mensaje_html,
         archivo_adjunto=imagen_qr,
         nombre_adjunto="codigo_qr_turno.png"
     )
@@ -674,6 +798,92 @@ def realizar_checkin(id_turno, codigo):
         cursor.execute(sql_actualizar, (id_turno,))
 
         conexion.commit()
+
+    except Exception:
+        conexion.rollback()
+        raise
+
+    finally:
+        cursor.close()
+        conexion.close()
+
+# --------------------------------------------------
+# CANCELAR UN TURNO MEDIANTE TOKEN
+# --------------------------------------------------
+
+def gestionar_turno(token, accion):
+
+    if not token or not isinstance(token, str):
+        raise ValueError("El enlace no es válido.")
+
+    if accion != "cancelar":
+        raise ValueError("Desde el correo solamente se puede cancelar el turno.")
+
+    # Calcular el hash del token recibido.
+    token_hash = hashlib.sha256(
+        token.encode("utf-8")
+    ).hexdigest()
+
+    conexion = get_connection()
+    cursor = conexion.cursor(dictionary=True)
+
+    try:
+        conexion.start_transaction()
+
+        # Buscar y bloquear el turno mientras se procesa la acción.
+        sql_buscar = """
+            SELECT
+                id,
+                estado,
+                token_gestion_expira_en
+            FROM turnos
+            WHERE token_gestion_hash = %s
+            FOR UPDATE
+        """
+
+        cursor.execute(sql_buscar, (token_hash,))
+        turno = cursor.fetchone()
+
+        if not turno:
+            raise ValueError(
+                "El enlace no es válido o ya fue utilizado."
+            )
+
+        # Comprobar vencimiento.
+        if (
+            not turno["token_gestion_expira_en"]
+            or turno["token_gestion_expira_en"] <= datetime.now()
+        ):
+            raise ValueError("El enlace ha vencido.")
+
+        # Solo se pueden gestionar turnos reservados.
+        if turno["estado"] != "reservado":
+            raise ValueError(
+                "El turno ya fue confirmado, cancelado o modificado."
+            )
+
+        nuevo_estado = "cancelado"
+
+        # Cambiar el estado e invalidar el token.
+        sql_actualizar = """
+            UPDATE turnos
+            SET estado = %s,
+                token_gestion_hash = NULL,
+                token_gestion_expira_en = NULL
+            WHERE id = %s
+        """
+
+        cursor.execute(
+            sql_actualizar,
+            (nuevo_estado, turno["id"])
+        )
+
+        conexion.commit()
+
+        return {
+            "id": turno["id"],
+            "estado": nuevo_estado
+        }
 
     except Exception:
         conexion.rollback()

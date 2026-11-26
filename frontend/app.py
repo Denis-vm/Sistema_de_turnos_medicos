@@ -1,4 +1,3 @@
-
 import os
 from datetime import datetime
 from pathlib import Path
@@ -391,6 +390,90 @@ def solicitar_turno():
     return 'Acción no válida', 400
 
 
+
+# --------------------------------------------------
+# GESTIONAR TURNO DESDE EL CORREO
+# --------------------------------------------------
+
+@app.route('/turno/gestionar', methods=['GET', 'POST'])
+def gestionar_turno_frontend():
+
+    if request.method == 'GET':
+
+        token = request.args.get('token', '').strip()
+        accion = request.args.get('accion', '').strip()
+
+        if not token or accion != 'cancelar':
+            return render_template(
+                'turno_gestion.html',
+                procesando=False,
+                exito=False,
+                mensaje='El enlace no es válido o está incompleto.'
+            ), 400
+
+        return render_template(
+            'turno_gestion.html',
+            procesando=True,
+            token=token,
+            accion=accion
+        )
+
+    token = request.form.get('token', '').strip()
+    accion = request.form.get('accion', '').strip()
+
+    if not token or accion != 'cancelar':
+        return render_template(
+            'turno_gestion.html',
+            procesando=False,
+            exito=False,
+            mensaje='La solicitud no es válida.'
+        ), 400
+
+    try:
+        respuesta = requests.post(
+            f'{API_URL}/turnos/gestionar',
+            json={
+                'token': token,
+                'accion': accion
+            },
+            timeout=10
+        )
+
+        try:
+            resultado = respuesta.json()
+        except ValueError:
+            resultado = {}
+
+        if respuesta.status_code == 200:
+            return render_template(
+                'turno_gestion.html',
+                procesando=False,
+                exito=True,
+                mensaje=resultado.get(
+                    'mensaje',
+                    'La operación se realizó correctamente.'
+                )
+            )
+
+        return render_template(
+            'turno_gestion.html',
+            procesando=False,
+            exito=False,
+            mensaje=resultado.get(
+                'error',
+                'No se pudo gestionar el turno.'
+            )
+        ), respuesta.status_code
+
+    except requests.RequestException:
+        return render_template(
+            'turno_gestion.html',
+            procesando=False,
+            exito=False,
+            mensaje='No se pudo conectar con el servidor. Intentá nuevamente.'
+        ), 503
+
+
 # --------------------------------------------------
 # AUTENTICACIÓN ADMINISTRATIVA
 # --------------------------------------------------
@@ -478,6 +561,62 @@ def logout():
     session.clear()
 
     return redirect(url_for('index'))
+
+
+# --------------------------------------------------
+# CHECK-IN DE RECEPCIÓN
+# --------------------------------------------------
+
+@app.route('/recepcion/check-in', methods=['GET', 'POST'])
+def recepcion_checkin():
+
+    token = session.get('access_token')
+
+    if not token:
+        return redirect(url_for('acceso_admin'))
+
+    mensaje = None
+    exito = False
+
+    if request.method == 'POST':
+
+        id_turno = request.form.get('id_turno', '').strip()
+        codigo = request.form.get('codigo', '').strip()
+
+        if not id_turno or not codigo:
+            mensaje = 'Completá el número de turno y el código de confirmación.'
+
+        elif not id_turno.isdigit():
+            mensaje = 'El número de turno debe ser válido.'
+
+        else:
+            try:
+                respuesta = requests.post(
+                    f'{API_URL}/turnos/{id_turno}/check-in',
+                    json={'codigo': codigo},
+                    headers={
+                        'Authorization': f'Bearer {token}'
+                    },
+                    timeout=10
+                )
+
+                if respuesta.status_code == 200:
+                    mensaje = 'Llegada registrada correctamente. El turno pasó a confirmado.'
+                    exito = True
+                else:
+                    mensaje = respuesta.json().get(
+                        'error',
+                        'No se pudo registrar la llegada.'
+                    )
+
+            except (requests.RequestException, ValueError):
+                mensaje = 'No se pudo conectar con el backend.'
+
+    return render_template(
+        'check_in.html',
+        mensaje=mensaje,
+        exito=exito
+    )
 
 
 # --------------------------------------------------

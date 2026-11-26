@@ -318,6 +318,13 @@ def obtener_disponibilidad_medico(id_medico, fecha):
             fin = agenda["hora_fin"]
             duracion = agenda["duracion_turno"]
 
+            # Convertir timedelta a datetime.time si es necesario.
+            if isinstance(inicio, timedelta):
+                inicio = (datetime.min + inicio).time()
+
+            if isinstance(fin, timedelta):
+                fin = (datetime.min + fin).time()
+
             hora_actual = datetime.combine(fecha, inicio)
             horario_fin = datetime.combine(fecha, fin)
 
