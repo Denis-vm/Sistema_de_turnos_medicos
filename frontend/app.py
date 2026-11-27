@@ -489,7 +489,8 @@ def main_admin():
             "cancelado": "Cancelado",
             "ausente": "Ausente",
             "disponible": "Disponible"
-        }
+        }, 
+        fecha_larga = "Miércoles 25 de noviembre de 2026"
     )
 
 
