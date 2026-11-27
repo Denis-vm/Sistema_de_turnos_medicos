@@ -7,9 +7,10 @@
 <div class="container mt-4">
 
     <div class="row justify-content-center">
-        <div class="col-md-7 col-lg-6">
+        <div class="col-md-8 col-lg-7">
 
             <div class="card shadow-sm">
+
                 <div class="card-header bg-primary text-white text-center">
                     <h3 class="mb-0">Registrar llegada</h3>
                 </div>
@@ -17,26 +18,117 @@
                 <div class="card-body p-4">
 
                     <p class="text-muted text-center mb-4">
-                        Ingresá los datos del turno para registrar la llegada del paciente.
+                        Podés registrar la llegada escaneando el QR
+                        o ingresando los datos manualmente.
                     </p>
 
-                    <div class="mb-4 text-center">
-                        <button type="button" id="btnEscanearQR" class="btn btn-outline-primary">
+                    <!-- ESCANEO QR -->
+                    <div class="text-center mb-4">
+
+                        <button
+                            type="button"
+                            id="btnEscanearQR"
+                            class="btn btn-outline-primary"
+                        >
                             Escanear código QR
                         </button>
 
                         <div id="lectorQR" class="mt-3"></div>
 
-                        <p id="resultadoQR" class="text-muted small mt-2"></p>
+                        <p
+                            id="resultadoQR"
+                            class="text-muted small mt-2"
+                        ></p>
+
                     </div>
 
+                    <hr>
+
+                    <!-- MENSAJE DE RESULTADO -->
                     {% if mensaje %}
                         <div class="alert {% if exito %}alert-success{% else %}alert-danger{% endif %}">
                             {{ mensaje }}
                         </div>
                     {% endif %}
 
-                    <form method="POST">
+                    <!-- DATOS DEL TURNO -->
+                    {% if turno %}
+
+                        <div class="card border-success mb-4">
+
+                            <div class="card-header bg-success text-white">
+                                <h5 class="mb-0">Llegada registrada</h5>
+                            </div>
+
+                            <div class="card-body">
+
+                                <h6 class="text-primary">Paciente</h6>
+
+                                <p>
+                                    <strong>Nombre:</strong>
+                                    {{ turno.paciente.nombre }}
+                                    {{ turno.paciente.apellido }}
+                                </p>
+
+                                <hr>
+
+                                <h6 class="text-primary">Datos del turno</h6>
+
+                                <p>
+                                    <strong>Número de turno:</strong>
+                                    {{ turno.id_turno }}
+                                </p>
+
+                                <p>
+                                    <strong>Fecha y hora:</strong>
+                                    {{ turno.fecha_hora }}
+                                </p>
+
+                                <p>
+                                    <strong>Médico:</strong>
+                                    {{ turno.medico.nombre }}
+                                    {{ turno.medico.apellido }}
+                                </p>
+
+                                <p>
+                                    <strong>Especialidad:</strong>
+                                    {{ turno.especialidad }}
+                                </p>
+
+                                <p>
+                                    <strong>Consultorio:</strong>
+                                    {{ turno.consultorio }}
+                                </p>
+
+                                <p>
+                                    <strong>Piso:</strong>
+                                    {{ turno.piso }}
+                                </p>
+
+                                <p>
+                                    <strong>Hora de llegada:</strong>
+                                    {{ turno.hora_llegada }}
+                                </p>
+
+                                <p class="mb-0">
+                                    <strong>Estado:</strong>
+                                    <span class="badge bg-success">
+                                        {{ turno.estado }}
+                                    </span>
+                                </p>
+
+                            </div>
+                        </div>
+
+                    {% endif %}
+
+                    <!-- FORMULARIO MANUAL Y QR -->
+                    <h5 class="mb-3">Registro manual</h5>
+
+                    <form
+                        method="POST"
+                        id="formCheckin"
+                    >
 
                         <div class="mb-3">
                             <label for="id_turno" class="form-label">
@@ -49,7 +141,7 @@
                                 id="id_turno"
                                 name="id_turno"
                                 min="1"
-                                required
+                                placeholder="Ingresá el número de turno"
                             >
                         </div>
 
@@ -68,8 +160,11 @@
                             >
                         </div>
 
-                        <button type="submit" class="btn btn-primary w-100">
-                            Registrar llegada
+                        <button
+                            type="submit"
+                            class="btn btn-primary w-100"
+                        >
+                            Registrar llegada manualmente
                         </button>
 
                     </form>
@@ -83,5 +178,6 @@
 </div>
 
 <script src="https://unpkg.com/html5-qrcode"></script>
-<script src="../static/js/check_in.js"></script>
+<script src="{{ url_for('static', filename='js/check_in.js') }}"></script>
+
 {% endblock %}

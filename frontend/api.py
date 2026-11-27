@@ -2,7 +2,7 @@ import requests
 from concurrent.futures import ThreadPoolExecutor
 
 # URL BASE DE LA API REST DEL BACKEND
-API_URL = 'http://localhost:5001/api/v1'
+API_URL = 'http://localhost:5001'
 
 # --------------------------------------------------
 # ESPECIALIDADES

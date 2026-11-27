@@ -755,6 +755,7 @@ def cambiar_estado_turno(id_turno, estado):
         conexion.close()
 
 
+
 # --------------------------------------------------
 # CHECK-IN MEDIANTE CÓDIGO
 # --------------------------------------------------
@@ -768,7 +769,9 @@ def realizar_checkin(id_turno, codigo):
         conexion.start_transaction()
 
         sql = """
-            SELECT codigo_enviado_mail, estado
+            SELECT
+                codigo_enviado_mail,
+                estado
             FROM turnos
             WHERE id = %s
             FOR UPDATE
@@ -797,7 +800,35 @@ def realizar_checkin(id_turno, codigo):
 
         cursor.execute(sql_actualizar, (id_turno,))
 
+        # Obtener los datos del turno después de registrar la llegada.
+        datos_turno = obtener_datos_correo_turno(id_turno)
+
+        if not datos_turno:
+            raise ValueError(
+                "No se pudieron obtener los datos del turno."
+            )
+
         conexion.commit()
+
+        return {
+            "id_turno": datos_turno["id"],
+            "paciente": {
+                "nombre": datos_turno["nombre_paciente"],
+                "apellido": datos_turno["apellido_paciente"]
+            },
+            "medico": {
+                "nombre": datos_turno["nombre_medico"],
+                "apellido": datos_turno["apellido_medico"]
+            },
+            "especialidad": datos_turno["especialidad"],
+            "fecha_hora": datos_turno["fecha_hora"].strftime(
+                "%d/%m/%Y %H:%M"
+            ),
+            "consultorio": datos_turno["numero_consultorio"],
+            "piso": datos_turno["piso"],
+            "hora_llegada": datetime.now().strftime("%d/%m/%Y %H:%M"),
+            "estado": "confirmado"
+        }
 
     except Exception:
         conexion.rollback()
@@ -806,6 +837,46 @@ def realizar_checkin(id_turno, codigo):
     finally:
         cursor.close()
         conexion.close()
+
+# --------------------------------------------------
+# CHECK-IN MEDIANTE CÓDIGO QR
+# --------------------------------------------------
+
+def realizar_checkin_por_codigo(codigo):
+
+    conexion = get_connection()
+    cursor = conexion.cursor(dictionary=True)
+
+    try:
+        sql = """
+            SELECT id
+            FROM turnos
+            WHERE codigo_enviado_mail = %s
+            LIMIT 2
+        """
+
+        cursor.execute(sql, (codigo,))
+        resultados = cursor.fetchall()
+
+        if not resultados:
+            raise ValueError(
+                "El código QR no corresponde a ningún turno."
+            )
+
+        if len(resultados) > 1:
+            raise ValueError(
+                "El código QR no identifica un turno único."
+            )
+
+        id_turno = resultados[0]["id"]
+
+    finally:
+        cursor.close()
+        conexion.close()
+
+    # Reutilizar la validación y el registro de llegada existentes.
+    return realizar_checkin(id_turno, codigo)
+
 
 # --------------------------------------------------
 # CANCELAR UN TURNO MEDIANTE TOKEN

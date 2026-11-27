@@ -43,7 +43,7 @@ if not app.secret_key:
 
 API_URL = os.getenv(
     'API_URL',
-    'http://localhost:5001/api/v1'
+    'http://localhost:5001'
 )
 
 
@@ -567,6 +567,7 @@ def logout():
 # CHECK-IN DE RECEPCIÓN
 # --------------------------------------------------
 
+
 @app.route('/recepcion/check-in', methods=['GET', 'POST'])
 def recepcion_checkin():
 
@@ -577,32 +578,66 @@ def recepcion_checkin():
 
     mensaje = None
     exito = False
+    turno = session.get('checkin_turno')
 
     if request.method == 'POST':
 
         id_turno = request.form.get('id_turno', '').strip()
         codigo = request.form.get('codigo', '').strip()
 
-        if not id_turno or not codigo:
-            mensaje = 'Completá el número de turno y el código de confirmación.'
-
-        elif not id_turno.isdigit():
-            mensaje = 'El número de turno debe ser válido.'
+        if not codigo:
+            mensaje = 'Ingresá o escaneá un código de confirmación.'
 
         else:
             try:
-                respuesta = requests.post(
-                    f'{API_URL}/turnos/{id_turno}/check-in',
-                    json={'codigo': codigo},
-                    headers={
-                        'Authorization': f'Bearer {token}'
-                    },
-                    timeout=10
-                )
 
-                if respuesta.status_code == 200:
-                    mensaje = 'Llegada registrada correctamente. El turno pasó a confirmado.'
+                # Si se ingresó un ID, utiliza el check-in manual.
+                if id_turno:
+
+                    if not id_turno.isdigit():
+                        mensaje = 'El número de turno debe ser válido.'
+
+                    else:
+                        respuesta = requests.post(
+                            f'{API_URL}/turnos/{id_turno}/check-in',
+                            json={'codigo': codigo},
+                            headers={
+                                'Authorization': f'Bearer {token}'
+                            },
+                            timeout=10
+                        )
+
+                # Si no hay ID, utiliza el código del QR.
+                else:
+                    respuesta = requests.post(
+                        f'{API_URL}/turnos/check-in-qr',
+                        json={'codigo': codigo},
+                        headers={
+                            'Authorization': f'Bearer {token}'
+                        },
+                        timeout=10
+                    )
+
+                if id_turno and not id_turno.isdigit():
+                    pass
+
+                elif respuesta.status_code == 200:
+
+                    datos = respuesta.json()
+
+                    mensaje = datos.get(
+                        'mensaje',
+                        'Llegada registrada correctamente.'
+                    )
+
+                    turno = datos.get('turno')
+
+                    # Conservar los datos del último check-in.
+                    if turno:
+                        session['checkin_turno'] = turno
+
                     exito = True
+
                 else:
                     mensaje = respuesta.json().get(
                         'error',
@@ -612,10 +647,20 @@ def recepcion_checkin():
             except (requests.RequestException, ValueError):
                 mensaje = 'No se pudo conectar con el backend.'
 
+        if exito:
+            session['checkin_mensaje'] = mensaje
+            return redirect(url_for('recepcion_checkin'))
+
+    # Recuperar el mensaje después de la redirección.
+    if request.method == 'GET':
+        mensaje = session.pop('checkin_mensaje', None)
+        exito = mensaje is not None
+
     return render_template(
         'check_in.html',
         mensaje=mensaje,
-        exito=exito
+        exito=exito,
+        turno=turno
     )
 
 

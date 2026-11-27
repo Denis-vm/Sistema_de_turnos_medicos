@@ -135,6 +135,8 @@ CREATE TABLE IF NOT EXISTS turnos (
         'particular'
     ),
     importe DECIMAL(10,2),
+    token_gestion_hash CHAR(64) NULL,
+    token_gestion_expira_en DATETIME NULL,
 
     id_paciente INT NOT NULL,
     id_medico INT NOT NULL,

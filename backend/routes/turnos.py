@@ -8,6 +8,7 @@ from backend.services.turnos_service import (
     cancelar_turno,
     cambiar_estado_turno,
     realizar_checkin,
+    realizar_checkin_por_codigo,
     gestionar_turno
 )
 
@@ -310,4 +311,45 @@ def gestionar_turno_publico():
         traceback.print_exc()
         return jsonify({
             'error': 'Ocurrió un error al gestionar el turno.'
+        }), 500
+
+
+# CHECK-IN AUTOMÁTICO MEDIANTE QR
+@turnos_bp.route('/check-in-qr', methods=['POST'])
+def post_checkin_qr():
+
+    respuesta_auth = comprobar_autenticacion()
+
+    if respuesta_auth is not None:
+        return respuesta_auth
+
+    data = request.get_json(silent=True)
+
+    es_valido, error_msg = validar_codigo_checkin(data)
+
+    if not es_valido:
+        return jsonify({
+            'error': error_msg
+        }), 400
+
+    try:
+        resultado = realizar_checkin_por_codigo(
+            data['codigo'].strip()
+        )
+
+        return jsonify({
+            'mensaje': 'Llegada registrada correctamente.',
+            'turno': resultado
+        }), 200
+
+    except ValueError as e:
+        return jsonify({
+            'error': str(e)
+        }), 400
+
+    except Exception:
+        traceback.print_exc()
+
+        return jsonify({
+            'error': 'Error al registrar la llegada.'
         }), 500
