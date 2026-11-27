@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Administracion · Salud Integral{% endblock %}
+{% block nav %}{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href=" {{ url_for("static", filename='css/admin.css') }}">
+<div class="admin-page" data-agenda>
+    <header class="admin-title">
+        <div>
+            <p>Hoy</p>
+            <h1>Resumen de Turnos</h1>
+        </div>
+        <p class="admin-title__date">{{ fecha_larga }}</p>
+    </header>
+
+    {# ---- KPIs ----#}
+    <div class="kpis">
+        {% for clave, etiqueta in estados.items() %}
+        <button class="kpi kpi--{{ clave }}" aria-pressed="false" data-filter-estado="{{ clave }}">
+            <span class="kpi__label">{{ etiqueta }}</span>
+            <span class="kpi__value">{{ agenda.conteo[clave] }}</span>
+        </button>
+        {% endfor %}
+    </div>
+    <div class="occupancy">
+        <div class="occupancy__top"><span>Ocupación del día</span><strong>{{ agenda.ocupacion }}%</strong></div>
+        <div class="occupancy__bar"><span style="width: {{agenda.ocupacion}}%"></span></div>
+    </div>
+
+    {# ---- Agenda General ---- #}
+    <section>
+            <div class="section-bar">
+                <h2>Agenda General</h2>
+                <div class="seg">
+                    <button class="seg__btn is-on" data-filter-turno="todos">Todos</button>
+                    <button class="seg__btn" data-filter-turno="manana">Mañana</button>
+                    <button class="seg__btn" data-filter-turno="tarde">Tarde</button>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table class="agenda">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="sticky-1">Doctor</th>
+                            <th scope="col" class="sticky-2">Cons.</th>
+                            {% for h in horas %}<th scope="col" class="{{ 'is-now' if h == agenda.ahora }}">{{ '%02d' % h }}:00 hs</th>{% endfor %}
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for f in agenda.filas %}
+                        <tr data-turno="{{ f.turno }}">
+                            <th scope="row" class="sticky-1">
+                                <strong>{{ f.nombre }}</strong>
+                                <small>{{ f. especialidad }}</small>
+                            </th>
+                            <td class="sticky-2 num">{{ f.consultorio }}</td>
+                            {% for c in f.celdas %}
+                                {% if c %}<td class="{{ 'is-now' if loop.index0 + horas[0] == agenda.ahora }}" data-estado="{{ c.estado }}"><span class="pill pill--{{ c.estado }}">{{ c.label }}</span></td>
+                                {% else %}<td class="off"></td>{% endif %}
+                            {% endfor %}
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="{{ horas|length + 2 }}" class="empty-cell">No hay médicos atendiendo hoy.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+    </section>
+
+    {# ---- Consultorios ---- #}
+    <section>
+        <h2>Consultorios Asignados</h2>
+        <div class="cons-grid">
+            {% for c in consultorios %}
+            <article class="cons-card">
+                <header><span class="cons-card__n">{{ c.numero }}</span><h3>{{ c.especialidad }}</h3></header>
+                <ul>
+                    {% for m in c.medicos %}<li><strong>{{ m.nombre }}</strong><span>{{ m.rango }}</span></li>
+                    {% else %}<li>Sin médicos asignados</li>{% endfor %}
+                </ul>
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+
+<script src="{{ url_for('static', filename='js/admin.js')}}"></script>
+{% endblock %}
+
