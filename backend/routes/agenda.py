@@ -2,7 +2,7 @@ from datetime import date, datetime
 
 from flask import Blueprint, jsonify, request
 
-from backend.validators.autenticacion_validador import validar_acceso
+from backend.validators.permisos import requiere_personal_autorizado
 
 from backend.services.agenda_service import (
     listar_agendas,
@@ -23,35 +23,10 @@ from backend.services.medicos_service import obtener_medico_por_id
 agenda_bp = Blueprint("agenda", __name__)
 
 
-# COMPROBAR AUTENTICACIÓN
-def comprobar_autenticacion():
-
-    contenido, error, tipo_error = validar_acceso(
-        request.headers.get("Authorization", "")
-    )
-
-    if error is not None:
-
-        if tipo_error == "configuracion":
-            return jsonify({
-                "error": "Error de autenticación"
-            }), 500
-
-        return jsonify({
-            "error": "Token inválido o no proporcionado"
-        }), 401
-
-    return None
-
-
 # GET /agenda
 @agenda_bp.route("", methods=["GET"])
+@requiere_personal_autorizado
 def obtener_agendas():
-
-    respuesta_auth = comprobar_autenticacion()
-
-    if respuesta_auth is not None:
-        return respuesta_auth
 
     try:
         agendas = listar_agendas()
@@ -66,12 +41,8 @@ def obtener_agendas():
 
 # GET /agenda/{id}
 @agenda_bp.route("/<int:id_agenda>", methods=["GET"])
+@requiere_personal_autorizado
 def obtener_agenda(id_agenda):
-
-    respuesta_auth = comprobar_autenticacion()
-
-    if respuesta_auth is not None:
-        return respuesta_auth
 
     try:
         agenda = obtener_agenda_por_id(id_agenda)
@@ -92,12 +63,8 @@ def obtener_agenda(id_agenda):
 
 # POST /agenda
 @agenda_bp.route("", methods=["POST"])
+@requiere_personal_autorizado
 def registrar_agenda():
-
-    respuesta_auth = comprobar_autenticacion()
-
-    if respuesta_auth is not None:
-        return respuesta_auth
 
     datos = request.get_json(silent=True)
 
@@ -193,12 +160,8 @@ def registrar_agenda():
 
 # PATCH /agenda/{id}
 @agenda_bp.route("/<int:id_agenda>", methods=["PATCH"])
+@requiere_personal_autorizado
 def actualizar_agenda(id_agenda):
-
-    respuesta_auth = comprobar_autenticacion()
-
-    if respuesta_auth is not None:
-        return respuesta_auth
 
     datos = request.get_json(silent=True)
 

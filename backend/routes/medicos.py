@@ -10,25 +10,10 @@ from backend.services.medicos_service import (
     obtener_agenda_medico
 )
 
-from backend.validators.autenticacion_validador import validar_acceso
+from backend.validators.permisos import requiere_personal_autorizado
 
 
 medicos_bp = Blueprint("medicos", __name__)
-
-
-# Comprobar autenticación
-def comprobar_autenticacion():
-    token = request.headers.get("Authorization")
-
-    if not token:
-        return None, (jsonify({"error": "Token de autenticación requerido"}), 401)
-
-    resultado = validar_acceso(token)
-
-    if not resultado:
-        return None, (jsonify({"error": "No autorizado"}), 401)
-
-    return resultado, None
 
 
 # GET /medicos
@@ -102,12 +87,8 @@ def obtener_agenda(id_medico):
 
 # POST /medicos
 @medicos_bp.route("", methods=["POST"])
+@requiere_personal_autorizado
 def registrar_medico():
-
-    usuario, error = comprobar_autenticacion()
-
-    if error:
-        return error
 
     datos = request.get_json(silent=True)
 
@@ -127,12 +108,8 @@ def registrar_medico():
 
 # PATCH /medicos/{id}
 @medicos_bp.route("/<int:id_medico>", methods=["PATCH"])
+@requiere_personal_autorizado
 def actualizar_medico(id_medico):
-
-    usuario, error = comprobar_autenticacion()
-
-    if error:
-        return error
 
     datos = request.get_json(silent=True)
 
@@ -163,12 +140,8 @@ def actualizar_medico(id_medico):
 
 # DELETE /medicos/{id}
 @medicos_bp.route("/<int:id_medico>", methods=["DELETE"])
+@requiere_personal_autorizado
 def dar_de_baja_medico(id_medico):
-
-    usuario, error = comprobar_autenticacion()
-
-    if error:
-        return error
 
     resultado, mensaje_error, tipo_error = eliminar_medico(id_medico)
 
