@@ -1,7 +1,7 @@
 -- Tabla especialidades
 CREATE DATABASE IF NOT EXISTS centro_medico;
 
-USE centro_medico1;
+USE centro_medico;
 
 CREATE TABLE IF NOT EXISTS especialidades (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS medico_cobertura (
 CREATE TABLE IF NOT EXISTS consultorios (
     id INT AUTO_INCREMENT PRIMARY KEY,
     numero VARCHAR(20) NOT NULL,
-    piso INT NOT NULL
+    piso VARCHAR(50) NOT NULL
 );
 
 -- Tabla agenda
