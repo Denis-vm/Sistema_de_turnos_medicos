@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Estado del turno{% endblock %}
+
+{% block content %}
+<div class="container mt-5 mb-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7 col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-body text-center p-5">
+
+                    {% if procesando %}
+
+                        <h2 class="mb-4">Procesando solicitud</h2>
+                        <p>Estamos gestionando tu turno. Por favor, esperá.</p>
+
+                        <form id="formGestion" method="POST"
+                              action="{{ url_for('gestionar_turno_frontend') }}">
+                            <input type="hidden" name="token" value="{{ token }}">
+                            <input type="hidden" name="accion" value="{{ accion }}">
+                        </form>
+
+                        <script>
+                            document.getElementById('formGestion').submit();
+                        </script>
+
+                    {% else %}
+
+                        <h2 class="mb-4">Gestión del turno</h2>
+
+                        {% if exito %}
+                            <div class="alert alert-success">
+                                {{ mensaje }}
+                            </div>
+                        {% else %}
+                            <div class="alert alert-danger">
+                                {{ mensaje }}
+                            </div>
+                        {% endif %}
+
+                        <a href="{{ url_for('index') }}"
+                           class="btn btn-primary mt-3">
+                            Volver al inicio
+                        </a>
+
+                    {% endif %}
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

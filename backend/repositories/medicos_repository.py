@@ -1,4 +1,3 @@
-
 from backend.db import ejecutar_consulta
 
 
@@ -22,14 +21,64 @@ def obtener_medico_por_id(id_medico):
     return ejecutar_consulta(sql, (id_medico,), obtener_uno=True)
 
 
-def listar_medicos_por_especialidad(id_especialidad):
-    sql = """
-        SELECT id, matricula, nombre, apellido, id_especialidades
-        FROM medicos
-        WHERE id_especialidades = %s AND activo = 1
-    """
+def listar_medicos_por_especialidad(
+    id_especialidad,
+    id_cobertura=None,
+    particular=False
+):
+    if id_cobertura is not None:
+        sql = """
+            SELECT
+                m.id,
+                m.matricula,
+                m.nombre,
+                m.apellido,
+                m.id_especialidades
+            FROM medicos m
+            INNER JOIN medico_cobertura mc
+                ON m.id = mc.id_medico
+            INNER JOIN coberturas c
+                ON mc.id_cobertura = c.id
+            WHERE m.id_especialidades = %s
+              AND m.activo = 1
+              AND c.activa = 1
+              AND c.id = %s
+        """
 
-    return ejecutar_consulta(sql, (id_especialidad,))
+        parametros = (id_especialidad, id_cobertura)
+
+    elif particular:
+        sql = """
+            SELECT
+                id,
+                matricula,
+                nombre,
+                apellido,
+                id_especialidades
+            FROM medicos
+            WHERE id_especialidades = %s
+              AND activo = 1
+              AND acepta_particular = 1
+        """
+
+        parametros = (id_especialidad,)
+
+    else:
+        sql = """
+            SELECT
+                id,
+                matricula,
+                nombre,
+                apellido,
+                id_especialidades
+            FROM medicos
+            WHERE id_especialidades = %s
+              AND activo = 1
+        """
+
+        parametros = (id_especialidad,)
+
+    return ejecutar_consulta(sql, parametros)
 
 
 def obtener_agenda_medico(id_medico):

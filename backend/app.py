@@ -1,7 +1,4 @@
-
 from flask import Flask, jsonify
-
-from backend.constants import BASE_URL
 
 from backend.routes.pacientes import pacientes_bp
 from backend.routes.medicos import medicos_bp
@@ -16,6 +13,7 @@ from backend.routes.coberturas import coberturas_bp
 
 app = Flask(__name__)
 
+
 # Endpoints de médicos, usuarios y agendas
 app.register_blueprint(medicos_bp, url_prefix="/medicos")
 app.register_blueprint(usuarios_bp, url_prefix="/usuarios")
@@ -25,20 +23,16 @@ app.register_blueprint(agenda_bp, url_prefix="/agenda")
 app.register_blueprint(pacientes_bp, url_prefix="/pacientes")
 
 # Endpoints de especialidades y turnos
-app.register_blueprint(especialidades_bp, url_prefix=BASE_URL)
-app.register_blueprint(turnos_bp, url_prefix=BASE_URL)
+app.register_blueprint(especialidades_bp, url_prefix="/especialidades")
+app.register_blueprint(turnos_bp, url_prefix="/turnos")
 
-# Endpoints de autenticación: login, renovación de token y logout
+# Endpoint de autenticación
 app.register_blueprint(autenticacion_bp, url_prefix="/auth")
 
-# Endpoints de coberturas
+# Endpoints de coberturas y consultorios
 app.register_blueprint(coberturas_bp, url_prefix="/coberturas")
+app.register_blueprint(consultorios_bp, url_prefix="/consultorios")
 
-# Endpoints de consultorios
-app.register_blueprint(consultorios_bp, url_prefix=BASE_URL)
-
-# Endpoints de autenticacion: login, refresh y logout
-app.register_blueprint(autenticacion_bp, url_prefix="/auth")
 
 @app.errorhandler(404)
 def page_not_found(e):
@@ -55,9 +49,10 @@ def internal_server_error(e):
         "mensaje": "ocurrio un problema inesperado en el servidor"
     }), 500
 
+
 if __name__ == "__main__":
     app.run(
-        host="0.0.0.0",
+        host="127.0.0.1",
         port=5001,
         debug=True
     )

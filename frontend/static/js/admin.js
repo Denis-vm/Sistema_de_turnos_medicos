@@ -4,7 +4,7 @@
     const agenda = document.querySelector('[data-agenda]');
     if (agenda) {
         const kpis = [...agenda.querySelectorAll('[data-filter-estado]')]
-        
+
         kpis.forEach((k) => k.addEventListener('click', () =>{
             const activar = k.getAttribute('aria-pressed') !== 'true';
 

@@ -1,4 +1,3 @@
-
 from backend.repositories import medicos_repository
 from datetime import datetime, date
 
@@ -14,14 +13,21 @@ def obtener_medico_por_id(id_medico):
 
 
 # GET /medicos/especialidad/{id_especialidad}
-def listar_medicos_por_especialidad(id_especialidad):
-    return medicos_repository.listar_medicos_por_especialidad(id_especialidad)
+def listar_medicos_por_especialidad(
+    id_especialidad,
+    id_cobertura=None,
+    particular=False
+):
+    return medicos_repository.listar_medicos_por_especialidad(
+        id_especialidad,
+        id_cobertura=id_cobertura,
+        particular=particular
+    )
 
 
 # GET /medicos/{id}/agenda
 def obtener_agenda_medico(id_medico):
     return medicos_repository.obtener_agenda_medico(id_medico)
-
 
 
 # POST /medicos
@@ -165,14 +171,13 @@ def modificar_medico(id_medico, datos):
             if medico_existente["id"] != id_medico:
                 return None, "La matrícula ya está registrada", "conflicto"
 
-    # Si todo es válido, actualizar el médico
+    # Actualizar el médico
     resultado = medicos_repository.modificar_medico(id_medico, datos)
 
     if resultado is None:
         return None, "No se pudo actualizar el médico", "error_bd"
 
     return resultado, None, None
-
 
 
 # DELETE /medicos/{id}
@@ -182,7 +187,7 @@ def eliminar_medico(id_medico):
     if obtener_medico_por_id(id_medico) is None:
         return None, "Médico no encontrado", "no_encontrado"
 
-    # Solicitar al repository que lo desactive
+    # Desactivar médico
     resultado = medicos_repository.desactivar_medico(id_medico)
 
     if resultado is None or resultado == 0:

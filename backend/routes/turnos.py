@@ -1,12 +1,15 @@
 from flask import Blueprint, jsonify, request
-
+import traceback
 from backend.services.turnos_service import (
     obtener_todos_los_turnos,
     obtener_turno_por_id,
     crear_turno,
+    enviar_confirmacion_turno,
     cancelar_turno,
     cambiar_estado_turno,
-    realizar_checkin
+    realizar_checkin,
+    realizar_checkin_por_codigo,
+    gestionar_turno
 )
 
 from backend.validators.turnos_validator import (
@@ -14,14 +17,15 @@ from backend.validators.turnos_validator import (
     validar_estado_turno,
     validar_codigo_checkin
 )
+
 from backend.validators.autenticacion_validador import validar_acceso
 
-# BLUEPRINT DE TURNOS
 
+# BLUEPRINT DE TURNOS
 turnos_bp = Blueprint('turnos', __name__)
 
 
-# Comprobar autenticacion de usuario interno
+# COMPROBAR AUTENTICACIÓN DE USUARIO INTERNO
 def comprobar_autenticacion():
 
     contenido, error, tipo_error = validar_acceso(
@@ -43,8 +47,7 @@ def comprobar_autenticacion():
 
 
 # OBTENER TODOS LOS TURNOS
-
-@turnos_bp.route('/turnos', methods=['GET'])
+@turnos_bp.route('', methods=['GET'])
 def get_turnos():
 
     respuesta_auth = comprobar_autenticacion()
@@ -52,10 +55,8 @@ def get_turnos():
     if respuesta_auth is not None:
         return respuesta_auth
 
-
     try:
         turnos = obtener_todos_los_turnos()
-
         return jsonify(turnos), 200
 
     except Exception as e:
@@ -66,15 +67,13 @@ def get_turnos():
 
 
 # OBTENER UN TURNO POR ID
-
-@turnos_bp.route('/turnos/<int:id_turno>', methods=['GET'])
+@turnos_bp.route('/<int:id_turno>', methods=['GET'])
 def get_turno(id_turno):
 
     respuesta_auth = comprobar_autenticacion()
 
     if respuesta_auth is not None:
         return respuesta_auth
-
 
     try:
         turno = obtener_turno_por_id(id_turno)
@@ -94,17 +93,16 @@ def get_turno(id_turno):
 
 
 # CREAR UN TURNO
-
-@turnos_bp.route('/turnos', methods=['POST'])
+# Esta ruta es pública porque los pacientes no necesitan iniciar sesión.
+@turnos_bp.route('', methods=['POST'])
 def post_turno():
 
-    respuesta_auth = comprobar_autenticacion()
+    data = request.get_json(silent=True)
 
-    if respuesta_auth is not None:
-        return respuesta_auth
-
-
-    data = request.get_json()
+    if not isinstance(data, dict):
+        return jsonify({
+            'error': 'Se deben enviar los datos del turno en formato JSON'
+        }), 400
 
     es_valido, error_msg = validar_nuevo_turno(data)
 
@@ -116,28 +114,59 @@ def post_turno():
     try:
         nuevo_id = crear_turno(data)
 
+        # Intentar enviar el correo sin perder la reserva si falla.
+        try:
+            enviar_confirmacion_turno(nuevo_id)
+
+            correo_enviado = True
+            mensaje_correo = 'Correo de confirmación enviado correctamente.'
+
+        except Exception as error:
+            print(f'Error al enviar el correo: {error}')
+
+            correo_enviado = False
+            mensaje_correo = (
+                'El turno fue reservado, pero no se pudo enviar '
+                'el correo de confirmación.'
+            )
+
+        # Obtener los datos del turno recién creado.
+        turno = obtener_turno_por_id(nuevo_id)
+
         return jsonify({
-            'mensaje': 'Turno creado correctamente',
-            'id': nuevo_id
+            'mensaje': 'Turno reservado correctamente',
+            'id': nuevo_id,
+            'turno': turno,
+            'correo_enviado': correo_enviado,
+            'mensaje_correo': mensaje_correo
         }), 201
 
-    except Exception as e:
+    except ValueError as e:
+        print(f"ERROR DE VALIDACION AL CREAR TURNO: {e}")
+        traceback.print_exc()
+
         return jsonify({
-            'error': 'Error al crear el turno',
+            'error': str(e)
+        }), 400
+
+    except Exception as e:
+        print(f'Error al crear el turno: {e}')
+        traceback.print_exc()
+
+        return jsonify({
+            'error': 'Error interno al crear el turno',
             'detalle': str(e)
         }), 500
 
 
 # CANCELAR UN TURNO
-
-@turnos_bp.route('/turnos/<int:id_turno>', methods=['DELETE'])
+@turnos_bp.route('/<int:id_turno>', methods=['DELETE'])
 def delete_turno(id_turno):
 
     respuesta_auth = comprobar_autenticacion()
 
     if respuesta_auth is not None:
         return respuesta_auth
-
 
     try:
         cancelar_turno(id_turno)
@@ -159,8 +188,7 @@ def delete_turno(id_turno):
 
 
 # CAMBIAR ESTADO DEL TURNO
-
-@turnos_bp.route('/turnos/<int:id_turno>/estado', methods=['PATCH'])
+@turnos_bp.route('/<int:id_turno>/estado', methods=['PATCH'])
 def patch_estado_turno(id_turno):
 
     respuesta_auth = comprobar_autenticacion()
@@ -168,8 +196,12 @@ def patch_estado_turno(id_turno):
     if respuesta_auth is not None:
         return respuesta_auth
 
+    data = request.get_json(silent=True)
 
-    data = request.get_json()
+    if not isinstance(data, dict):
+        return jsonify({
+            'error': 'Se deben enviar los datos en formato JSON'
+        }), 400
 
     es_valido, error_msg = validar_estado_turno(data)
 
@@ -201,8 +233,7 @@ def patch_estado_turno(id_turno):
 
 
 # CHECK-IN MEDIANTE CÓDIGO
-
-@turnos_bp.route('/turnos/<int:id_turno>/check-in', methods=['POST'])
+@turnos_bp.route('/<int:id_turno>/check-in', methods=['POST'])
 def post_checkin(id_turno):
 
     respuesta_auth = comprobar_autenticacion()
@@ -210,8 +241,12 @@ def post_checkin(id_turno):
     if respuesta_auth is not None:
         return respuesta_auth
 
+    data = request.get_json(silent=True)
 
-    data = request.get_json()
+    if not isinstance(data, dict):
+        return jsonify({
+            'error': 'Se deben enviar los datos en formato JSON'
+        }), 400
 
     es_valido, error_msg = validar_codigo_checkin(data)
 
@@ -239,4 +274,82 @@ def post_checkin(id_turno):
         return jsonify({
             'error': 'Error al realizar el check-in',
             'detalle': str(e)
+        }), 500
+
+@turnos_bp.route('/gestionar', methods=['POST'])
+def gestionar_turno_publico():
+    try:
+        data = request.get_json()
+
+        if not data:
+            return jsonify({
+                'error': 'Se deben enviar los datos en formato JSON.'
+            }), 400
+
+        token = data.get('token')
+        accion = data.get('accion')
+
+        if not token or not accion:
+            return jsonify({
+                'error': 'Faltan el token o la acción.'
+            }), 400
+
+        resultado = gestionar_turno(token, accion)
+
+        return jsonify({
+            'mensaje': 'El turno fue actualizado correctamente.',
+            'id': resultado['id'],
+            'estado': resultado['estado']
+        }), 200
+
+    except ValueError as e:
+        return jsonify({
+            'error': str(e)
+        }), 400
+
+    except Exception:
+        traceback.print_exc()
+        return jsonify({
+            'error': 'Ocurrió un error al gestionar el turno.'
+        }), 500
+
+
+# CHECK-IN AUTOMÁTICO MEDIANTE QR
+@turnos_bp.route('/check-in-qr', methods=['POST'])
+def post_checkin_qr():
+
+    respuesta_auth = comprobar_autenticacion()
+
+    if respuesta_auth is not None:
+        return respuesta_auth
+
+    data = request.get_json(silent=True)
+
+    es_valido, error_msg = validar_codigo_checkin(data)
+
+    if not es_valido:
+        return jsonify({
+            'error': error_msg
+        }), 400
+
+    try:
+        resultado = realizar_checkin_por_codigo(
+            data['codigo'].strip()
+        )
+
+        return jsonify({
+            'mensaje': 'Llegada registrada correctamente.',
+            'turno': resultado
+        }), 200
+
+    except ValueError as e:
+        return jsonify({
+            'error': str(e)
+        }), 400
+
+    except Exception:
+        traceback.print_exc()
+
+        return jsonify({
+            'error': 'Error al registrar la llegada.'
         }), 500

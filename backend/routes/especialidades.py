@@ -1,4 +1,3 @@
-
 from flask import Blueprint, jsonify, request
 
 from backend.services.especialidades_service import (
@@ -14,14 +13,15 @@ from backend.validators.especialidades_validator import (
     validar_modificacion_especialidad
 )
 
+
 especialidades_bp = Blueprint("especialidades", __name__)
 
+
 # GET /especialidades
-@especialidades_bp.route("/especialidades", methods=["GET"])
+@especialidades_bp.route("/", methods=["GET"])
 def get_especialidades():
     try:
         especialidades = obtener_todas_las_especialidades()
-
         return jsonify(especialidades), 200
 
     except Exception as e:
@@ -30,11 +30,9 @@ def get_especialidades():
             "detalle": str(e)
         }), 500
 
+
 # GET /especialidades/<id>
-@especialidades_bp.route(
-    "/especialidades/<int:id_especialidad>",
-    methods=["GET"]
-)
+@especialidades_bp.route("/<int:id_especialidad>", methods=["GET"])
 def get_especialidad(id_especialidad):
     try:
         especialidad = obtener_especialidad_por_id(id_especialidad)
@@ -54,7 +52,7 @@ def get_especialidad(id_especialidad):
 
 
 # POST /especialidades
-@especialidades_bp.route("/especialidades", methods=["POST"])
+@especialidades_bp.route("/", methods=["POST"])
 def post_especialidad():
     data = request.get_json(silent=True)
 
@@ -83,7 +81,7 @@ def post_especialidad():
 
 # PATCH /especialidades/<id>
 @especialidades_bp.route(
-    "/especialidades/<int:id_especialidad>",
+    "/<int:id_especialidad>",
     methods=["PATCH"]
 )
 def patch_especialidad(id_especialidad):
@@ -117,7 +115,7 @@ def patch_especialidad(id_especialidad):
 
 # DELETE /especialidades/<id>
 @especialidades_bp.route(
-    "/especialidades/<int:id_especialidad>",
+    "/<int:id_especialidad>",
     methods=["DELETE"]
 )
 def delete_especialidad(id_especialidad):

@@ -19,7 +19,7 @@ consultorios_bp = Blueprint('consultorios', __name__)
 
 
 # GET-OBTENER TODOS
-@consultorios_bp.route('/consultorios', methods=['GET'])
+@consultorios_bp.route('', methods=['GET'])
 def get_consultorios():
     try:
         consultorios = obtener_todos_los_consultorios()
@@ -33,10 +33,7 @@ def get_consultorios():
 
 
 # GET-OBTENER POR ID
-@consultorios_bp.route(
-    '/consultorios/<int:id_consultorio>',
-    methods=['GET']
-)
+@consultorios_bp.route('/<int:id_consultorio>',methods=['GET'])
 def get_consultorio(id_consultorio):
     try:
         consultorio = obtener_consultorio_por_id(id_consultorio)
@@ -56,7 +53,7 @@ def get_consultorio(id_consultorio):
 
 
 # POST-CREAR CONSULTORIO
-@consultorios_bp.route('/consultorios', methods=['POST'])
+@consultorios_bp.route('', methods=['POST'])
 def post_consultorio():
 
     # Comprobar que el usuario este autenticado
@@ -99,10 +96,7 @@ def post_consultorio():
 
 
 # PUT-MODIFICAR CONSULTORIO
-@consultorios_bp.route(
-    '/consultorios/<int:id_consultorio>',
-    methods=['PUT']
-)
+@consultorios_bp.route('/<int:id_consultorio>',methods=['PUT'])
 def put_consultorio(id_consultorio):
 
     # Comprobar que el usuario este autenticado
@@ -148,10 +142,7 @@ def put_consultorio(id_consultorio):
 
 
 # DELETE-ELIMINAR CONSULTORIO
-@consultorios_bp.route(
-    '/consultorios/<int:id_consultorio>',
-    methods=['DELETE']
-)
+@consultorios_bp.route('/<int:id_consultorio>',methods=['DELETE'])
 def delete_consultorio(id_consultorio):
 
     # Comprobar que el usuario esté autenticado
