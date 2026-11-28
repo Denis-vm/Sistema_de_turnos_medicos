@@ -3,7 +3,7 @@
 {% block nav %}{% endblock %}
 
 {% block content %}
-<link rel="stylesheet" href=" {{ url_for("static", filename='css/admin.css') }}">
+<link rel="stylesheet" href=" {{ url_for('static', filename='css/admin.css') }}">
 <div class="admin-page" data-agenda>
     <header class="admin-title">
         <div>
@@ -53,7 +53,7 @@
                         <tr data-turno="{{ f.turno }}">
                             <th scope="row" class="sticky-1">
                                 <strong>{{ f.nombre }}</strong>
-                                <small>{{ f. especialidad }}</small>
+                                <small>{{ f.especialidad }}</small>
                             </th>
                             <td class="sticky-2 num">{{ f.consultorio }}</td>
                             {% for c in f.celdas %}
