@@ -1,6 +1,4 @@
-from flask import Flask
-
-from backend.constants import BASE_URL
+from flask import Flask, jsonify
 
 from backend.routes.pacientes import pacientes_bp
 from backend.routes.medicos import medicos_bp
@@ -34,6 +32,22 @@ app.register_blueprint(autenticacion_bp, url_prefix="/auth")
 # Endpoints de coberturas y consultorios
 app.register_blueprint(coberturas_bp, url_prefix="/coberturas")
 app.register_blueprint(consultorios_bp, url_prefix="/consultorios")
+
+
+@app.errorhandler(404)
+def page_not_found(e):
+    return jsonify({
+        "error": "recurso no encontrado",
+        "mensaje": "la ruta solicitada no existe en la api"
+    }), 404
+
+
+@app.errorhandler(500)
+def internal_server_error(e):
+    return jsonify({
+        "error": "error interno del servidor",
+        "mensaje": "ocurrio un problema inesperado en el servidor"
+    }), 500
 
 
 if __name__ == "__main__":

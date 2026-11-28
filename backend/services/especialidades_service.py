@@ -1,226 +1,65 @@
 
-from backend.db import get_connection
+import backend.repositories.especialidades_repository as especialidades_repo
 
-# OBTENER TODAS LAS ESPECIALIDADES
 
 def obtener_todas_las_especialidades():
-    """
-    Obtiene todas las especialidades ordenadas alfabéticamente.
-    """
+    return especialidades_repo.obtener_todas()
 
-    conn = None
-    cursor = None
-
-    try:
-        conn = get_connection()
-        cursor = conn.cursor(dictionary=True)
-
-        query = """
-            SELECT id, nombre, descripcion
-            FROM especialidades
-            ORDER BY nombre ASC
-        """
-
-        cursor.execute(query)
-
-        return cursor.fetchall()
-
-    except Exception as e:
-        raise RuntimeError(
-            f"Error al consultar especialidades: {str(e)}"
-        )
-
-    finally:
-        if cursor:
-            cursor.close()
-
-        if conn and conn.is_connected():
-            conn.close()
-
-# OBTENER UNA ESPECIALIDAD POR ID
 
 def obtener_especialidad_por_id(id_especialidad):
-    """
-    Obtiene los datos de una especialidad específica por su ID.
-    """
+    return especialidades_repo.obtener_por_id(id_especialidad)
 
-    conn = None
-    cursor = None
-
-    try:
-        conn = get_connection()
-        cursor = conn.cursor(dictionary=True)
-
-        query = """
-            SELECT id, nombre, descripcion
-            FROM especialidades
-            WHERE id = %s
-        """
-
-        cursor.execute(query, (id_especialidad,))
-
-        especialidad = cursor.fetchone()
-
-        return especialidad
-
-    except Exception as e:
-        raise RuntimeError(
-            f"Error al consultar especialidad: {str(e)}"
-        )
-
-    finally:
-        if cursor:
-            cursor.close()
-
-        if conn and conn.is_connected():
-            conn.close()
-
-# CREAR UNA NUEVA ESPECIALIDAD
 
 def crear_especialidad(nombre, descripcion=""):
-    """
-    Inserta una nueva especialidad.
-    """
+    nombre_limpio = nombre.strip()
+    descripcion_limpia = descripcion.strip() if descripcion else ""
 
-    conn = None
-    cursor = None
-
-    try:
-        conn = get_connection()
-        cursor = conn.cursor()
-
-        query = """
-            INSERT INTO especialidades (nombre, descripcion)
-            VALUES (%s, %s)
-        """
-
-        cursor.execute(
-            query,
-            (nombre.strip(), descripcion.strip())
-        )
-
-        conn.commit()
-
-        return cursor.lastrowid
-
-    except Exception as e:
-        if conn:
-            conn.rollback()
-
-        raise RuntimeError(
-            f"Error al insertar especialidad: {str(e)}"
-        )
-
-    finally:
-        if cursor:
-            cursor.close()
-
-        if conn and conn.is_connected():
-            conn.close()
+    return especialidades_repo.crear(
+        nombre_limpio,
+        descripcion_limpia
+    )
 
 
-# MODIFICAR UNA ESPECIALIDAD
+def modificar_especialidad(id_especialidad, nombre=None, descripcion=None):
+    especialidad_actual = especialidades_repo.obtener_por_id(id_especialidad)
 
-def modificar_especialidad(id_especialidad, nombre, descripcion):
-    """
-    Modifica el nombre y la descripción de una especialidad.
-    """
+    if not especialidad_actual:
+        raise ValueError("La especialidad especificada no existe.")
 
-    conn = None
-    cursor = None
+    # conserva los valores previos en una actualizacion parcial
+    nuevo_nombre = (
+        nombre.strip()
+        if nombre is not None
+        else especialidad_actual["nombre"]
+    )
 
-    try:
-        conn = get_connection()
-        cursor = conn.cursor()
+    nueva_descripcion = (
+        descripcion.strip()
+        if descripcion is not None
+        else especialidad_actual["descripcion"]
+    )
 
-        query = """
-            UPDATE especialidades
-            SET nombre = %s, descripcion = %s
-            WHERE id = %s
-        """
+    return especialidades_repo.modificar(
+        id_especialidad,
+        nuevo_nombre,
+        nueva_descripcion
+    )
 
-        cursor.execute(
-            query,
-            (nombre.strip(), descripcion.strip(), id_especialidad)
-        )
-
-        conn.commit()
-
-        return cursor.rowcount > 0
-
-    except Exception as e:
-        if conn:
-            conn.rollback()
-
-        raise RuntimeError(
-            f"Error al modificar especialidad: {str(e)}"
-        )
-
-    finally:
-        if cursor:
-            cursor.close()
-
-        if conn and conn.is_connected():
-            conn.close()
-
-
-# ELIMINAR UNA ESPECIALIDAD
 
 def eliminar_especialidad(id_especialidad):
-    """
-    Elimina una especialidad si no tiene médicos asociados.
-    """
+    especialidad = especialidades_repo.obtener_por_id(id_especialidad)
 
-    conn = None
-    cursor = None
+    if not especialidad:
+        raise ValueError("La especialidad no existe.")
 
-    try:
-        conn = get_connection()
-        cursor = conn.cursor()
+    # no eliminar si tiene medicos vinculados
+    medicos_asociados = especialidades_repo.contar_medicos_asociados(
+        id_especialidad
+    )
 
-        # Verificar si existen médicos asociados.
+    if medicos_asociados > 0:
+        raise ValueError(
+            "No se puede eliminar la especialidad porque tiene medicos asociados."
+        )
 
-        query = """
-            SELECT COUNT(*)
-            FROM medicos
-            WHERE id_especialidad = %s
-        """
-
-        cursor.execute(query, (id_especialidad,))
-
-        cantidad_medicos = cursor.fetchone()[0]
-
-        if cantidad_medicos > 0:
-            raise ValueError(
-                "No se puede eliminar la especialidad "
-                "porque tiene médicos asociados."
-            )
-
-        # Eliminar especialidad.
-
-        query = """
-            DELETE FROM especialidades
-            WHERE id = %s
-        """
-
-        cursor.execute(query, (id_especialidad,))
-
-        if cursor.rowcount == 0:
-            raise ValueError("La especialidad no existe.")
-
-        conn.commit()
-
-        return True
-
-    except Exception:
-        if conn:
-            conn.rollback()
-
-        raise
-
-    finally:
-        if cursor:
-            cursor.close()
-
-        if conn and conn.is_connected():
-            conn.close()
+    return especialidades_repo.eliminar(id_especialidad)
