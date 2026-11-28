@@ -189,7 +189,7 @@ INSERT INTO coberturas (nombre, descripcion, activa, aceptada_por_clinica) VALUE
 ('Swiss Medical', 'Cobertura médica Swiss Medical', 1, 1),
 ('Particular', 'Atención sin cobertura médica', 1, 1);
 
---Datos consultorios
+-- Datos consultorios
 INSERT INTO consultorios (numero, piso) VALUES
 (1, 'Planta baja'),
 (2, 'Primer piso'),
