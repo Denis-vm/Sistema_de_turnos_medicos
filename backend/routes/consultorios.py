@@ -13,7 +13,7 @@ from backend.validators.consultorios_validator import (
     validar_modificar_consultorio
 )
 
-from backend.validators.autenticacion_validador import validar_acceso
+from backend.validators.permisos import requiere_personal_autorizado
 
 consultorios_bp = Blueprint('consultorios', __name__)
 
@@ -54,21 +54,8 @@ def get_consultorio(id_consultorio):
 
 # POST-CREAR CONSULTORIO
 @consultorios_bp.route('', methods=['POST'])
+@requiere_personal_autorizado
 def post_consultorio():
-
-    # Comprobar que el usuario este autenticado
-    contenido, error, tipo_error = validar_acceso(
-        request.headers.get("Authorization", "")
-    )
-
-    if error is not None:
-
-        if tipo_error == "configuracion":
-            return jsonify({"error": "Error de autenticación"}), 500
-
-        return jsonify({
-            "error": "Token inválido o no proporcionado"
-        }), 401
 
     data = request.get_json(silent=True)
 
@@ -97,21 +84,8 @@ def post_consultorio():
 
 # PUT-MODIFICAR CONSULTORIO
 @consultorios_bp.route('/<int:id_consultorio>',methods=['PUT'])
+@requiere_personal_autorizado
 def put_consultorio(id_consultorio):
-
-    # Comprobar que el usuario este autenticado
-    contenido, error, tipo_error = validar_acceso(
-        request.headers.get("Authorization", "")
-    )
-
-    if error is not None:
-
-        if tipo_error == "configuracion":
-            return jsonify({"error": "Error de autenticación"}), 500
-
-        return jsonify({
-            "error": "Token inválido o no proporcionado"
-        }), 401
 
     data = request.get_json(silent=True)
 
@@ -143,21 +117,8 @@ def put_consultorio(id_consultorio):
 
 # DELETE-ELIMINAR CONSULTORIO
 @consultorios_bp.route('/<int:id_consultorio>',methods=['DELETE'])
+@requiere_personal_autorizado
 def delete_consultorio(id_consultorio):
-
-    # Comprobar que el usuario esté autenticado
-    contenido, error, tipo_error = validar_acceso(
-        request.headers.get("Authorization", "")
-    )
-
-    if error is not None:
-
-        if tipo_error == "configuracion":
-            return jsonify({"error": "Error de autenticación"}), 500
-
-        return jsonify({
-            "error": "Token inválido o no proporcionado"
-        }), 401
 
     try:
         eliminar_consultorio(id_consultorio)
