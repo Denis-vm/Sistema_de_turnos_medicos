@@ -307,3 +307,36 @@
 
 .cons-card li strong{ color: var(--ink); }
 .cons-card li span{ color: var(--muted); white-space: nowrap; }
+
+
+/* Navegación del panel administrativo */
+
+.admin-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 28px;
+}
+
+.admin-toolbar a,
+.admin-toolbar button {
+    display: inline-block;
+    padding: 10px 16px;
+    border: 1px solid #b9deda;
+    border-radius: 10px;
+    background-color: #f4faf9;
+    color: #006c70;
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.admin-toolbar a:hover,
+.admin-toolbar button:hover {
+    background-color: #dff3ef;
+}
+
+.admin-toolbar form {
+    margin-left: auto;
+}

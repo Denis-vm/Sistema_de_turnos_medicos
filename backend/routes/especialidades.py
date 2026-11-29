@@ -13,6 +13,7 @@ from backend.validators.especialidades_validator import (
     validar_modificacion_especialidad
 )
 
+from backend.validators.permisos import requiere_personal_autorizado
 
 especialidades_bp = Blueprint("especialidades", __name__)
 
@@ -53,6 +54,7 @@ def get_especialidad(id_especialidad):
 
 # POST /especialidades
 @especialidades_bp.route("/", methods=["POST"])
+@requiere_personal_autorizado
 def post_especialidad():
     data = request.get_json(silent=True)
 
@@ -84,6 +86,7 @@ def post_especialidad():
     "/<int:id_especialidad>",
     methods=["PATCH"]
 )
+@requiere_personal_autorizado
 def patch_especialidad(id_especialidad):
     data = request.get_json(silent=True)
 
@@ -118,6 +121,7 @@ def patch_especialidad(id_especialidad):
     "/<int:id_especialidad>",
     methods=["DELETE"]
 )
+@requiere_personal_autorizado
 def delete_especialidad(id_especialidad):
     try:
         eliminar_especialidad(id_especialidad)

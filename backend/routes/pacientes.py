@@ -9,27 +9,13 @@ from backend.services.pacientes import (
     )
 
 from backend.validators.pacientes import validar_datos_paciente
-from backend.validators.autenticacion_validador import validar_acceso
+from backend.validators.permisos import requiere_personal_autorizado
 
 pacientes_bp = Blueprint("pacientes", __name__)
 
 @pacientes_bp.route("/", methods=["GET"])
+@requiere_personal_autorizado
 def obtener_pacientes():
-
-    # Comprobar que el usuario esté autenticado
-    contenido, error, tipo_error = validar_acceso(
-        request.headers.get("Authorization", "")
-    )
-
-    if error is not None:
-
-        if tipo_error == "configuracion":
-            return jsonify({"error": "Error de autenticación"}), 500
-
-        return jsonify({
-            "error": "Token inválido o no proporcionado"
-        }), 401
-
 
     pacientes = listar_pacientes()
     
@@ -42,22 +28,8 @@ def obtener_pacientes():
     return jsonify(pacientes), 200
 
 @pacientes_bp.route("/<int:id>", methods=["GET"])
+@requiere_personal_autorizado
 def obtener_paciente_por_id(id):
-
-    # Comprobar que el usuario esté autenticado
-    contenido, error, tipo_error = validar_acceso(
-        request.headers.get("Authorization", "")
-    )
-
-    if error is not None:
-
-        if tipo_error == "configuracion":
-            return jsonify({"error": "Error de autenticación"}), 500
-
-        return jsonify({
-            "error": "Token inválido o no proporcionado"
-        }), 401
-
 
     paciente = buscar_paciente_por_id(id)
 
@@ -67,22 +39,8 @@ def obtener_paciente_por_id(id):
     return jsonify(paciente), 200
 
 @pacientes_bp.route("/dni/<string:dni>", methods=["GET"])
+@requiere_personal_autorizado
 def obtener_paciente_por_dni(dni):
-
-    # Comprobar que el usuario este autenticado
-    contenido, error, tipo_error = validar_acceso(
-        request.headers.get("Authorization", "")
-    )
-
-    if error is not None:
-
-        if tipo_error == "configuracion":
-            return jsonify({"error": "Error de autenticación"}), 500
-
-        return jsonify({
-            "error": "Token inválido o no proporcionado"
-        }), 401
-
 
     paciente = buscar_paciente_por_dni(dni)
 
@@ -129,21 +87,8 @@ def agregar_paciente():
     }), 201
 
 @pacientes_bp.route("/<int:id>", methods=["PUT"])
+@requiere_personal_autorizado
 def modificar_paciente(id):
-
-    # Comprobar que el usuario este autenticado
-    contenido, error, tipo_error = validar_acceso(
-        request.headers.get("Authorization", "")
-    )
-
-    if error is not None:
-
-        if tipo_error == "configuracion":
-            return jsonify({"error": "Error de autenticación"}), 500
-
-        return jsonify({
-            "error": "Token inválido o no proporcionado"
-        }), 401
 
     datos = request.get_json(silent=True)
 
@@ -184,21 +129,9 @@ def modificar_paciente(id):
 
 
 @pacientes_bp.route("/<int:id>", methods=["DELETE"])
+@requiere_personal_autorizado
 def eliminar_paciente_por_id(id):
 
-    # Comprobar que el usuario este autenticado
-    contenido, error, tipo_error = validar_acceso(
-        request.headers.get("Authorization", "")
-    )
-
-    if error is not None:
-
-        if tipo_error == "configuracion":
-            return jsonify({"error": "Error de autenticación"}), 500
-
-        return jsonify({
-            "error": "Token inválido o no proporcionado"
-        }), 401
     paciente_existente = buscar_paciente_por_id(id)
 
     if paciente_existente is None:
