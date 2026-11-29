@@ -1,10 +1,14 @@
 from datetime import datetime, timedelta
 from collections import Counter
+from zoneinfo import ZoneInfo
 
 from backend.services.consultorios_service import obtener_todos_los_consultorios
 from backend.services.medicos_service import listar_medicos
 from backend.services.agenda_service import listar_agendas
 from backend.services.turnos_service import obtener_todos_los_turnos
+from backend.services.especialidades_service import obtener_todas_las_especialidades
+
+ZONA_AR = ZoneInfo("America/Argentina/Buenos_Aires")
 
 HORAS_AGENDA = list(range(8, 20))  # De 08:00 a 19:00 hs
 
@@ -174,18 +178,22 @@ def armar_agenda_dia(
 
 
 def obtener_datos_dashboard(fecha_dt: datetime) -> dict:
-    ahora_dt = datetime.now()
+    ahora_dt = datetime.now(ZONA_AR)
 
     consultorios = obtener_todos_los_consultorios() or []
     medicos = listar_medicos() or []
     agendas = listar_agendas() or []
     turnos = obtener_todos_los_turnos() or []
+    especialidades = obtener_todas_las_especialidades() or []
 
-    # Filtramos médicos activos (si la columna 'activo' viene en el diccionario)
-    mapa_medicos = {
-        m["id"]: m for m in medicos
-        if m.get("activo", 1) in (1, True)
-    }
+    mapa_esp = {e["id"]: e["nombre"] for e in especialidades}
+
+    mapa_medicos = {}
+    for m in medicos:
+        if m.get("activo", 1) in (1, True):
+            m_copia = dict(m)
+            m_copia["especialidad"] = mapa_esp.get(m.get("id_especialidades"), "Sin especialidad")
+            mapa_medicos[m["id"]] = m_copia
 
     fecha_larga = (
         f"{DIAS_LARGOS[fecha_dt.weekday()]} {fecha_dt.day} de "

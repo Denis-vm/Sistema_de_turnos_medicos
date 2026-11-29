@@ -940,66 +940,27 @@ def configurar_agenda_medico(id_medico):
 # Main Page - Admin
 @app.route("/admin")
 def main_admin():
-    return render_template(
-        "admin_index.html",
-        consultorios = [
-            {
-                "numero": 1,
-                "especialidad": "Cardiología",
-                "medicos": [
-                    {
-                        "nombre": "Dr. Pérez",
-                        "rango": "08:00 a 13:00"
-                    },
-                    {
-                        "nombre": "Dra. Gómez",
-                        "rango": "14:00 a 19:00"
-                    }
-                ]
-            },
-            {
-                "numero": 2,
-                "especialidad": "Pedriatría",
-                "medicos": []
-            }
-        ],
-        horas = [x for x in range(8, 20)],
-        agenda = {
-            "filas": [
-                {
-                    "medico": {"id":1, "nombre": "Juan", "apellido": "Peréz"},
-                    "nombre": "Dr. Pérez",
-                    "especialidad": "Cardiología",
-                    "consultorio": 1,
-                    "turno": "mañana",
-                    "celdas": [
-                        {"hora": "08:00", "estado": "atendido", "label": "Atendido"},
-                        {"hora": "08:00", "estado": "reservado", "label": "Reservado"},
-                        None
-                    ]
-                }
-            ],
-            "conteo": {
-                "atendido": 12,
-                "reservado": 8,
-                "confirmado": 5,
-                "disponible": 10,
-                "ausente": 2,
-                "cancelado": 1
-            },
-            "ocupacion": 66,
-            "ahora": 11
-        },
-        estados = {
-            "reservado": "Reservado",
-            "confirmado": "Confirmado",
-            "atendido": "Atendido",
-            "cancelado": "Cancelado",
-            "ausente": "Ausente",
-            "disponible": "Disponible"
-        },
-        fecha_larga = "Miércoles 25 de noviembre de 2026"
-    )
+
+    fecha = request.args.get("fecha")
+
+    try:
+        respuesta = requests.get(
+            f"{API_URL}/admin/dashboard",
+            params={"fecha": fecha} if fecha else None
+        )
+
+        respuesta.raise_for_status()
+        datos = respuesta.json()
+    except requests.RequestException as error:
+        datos = {
+            "consultorios": [],
+            "horas": list(range(8,20)),
+            "agenda": {"filas": [], "conteo": {}, "ocupacion": 0, "ahora": 8},
+            "estados": {},
+            "fecha_larga": "",
+        }
+
+    return render_template("admin_index.html", **datos)
 
 # --------------------------------------------------
 # MANEJO DE ERRORES
