@@ -13,7 +13,7 @@ from flask import (
     session
 )
 
-from frontend.api import (
+from api import (
     obtener_especialidades,
     obtener_coberturas,
     obtener_datos_iniciales,

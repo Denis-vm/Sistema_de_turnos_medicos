@@ -1,8 +1,13 @@
-import requests
+import requests, os
+from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
+from dotenv import load_dotenv
 
 # URL BASE DE LA API REST DEL BACKEND
-API_URL = 'http://localhost:5001'
+RUTA_ENV = Path(__file__).resolve().parent.parent / '.env'
+load_dotenv(RUTA_ENV)
+
+API_URL = os.getenv('API_URL')
 
 # --------------------------------------------------
 # ESPECIALIDADES
