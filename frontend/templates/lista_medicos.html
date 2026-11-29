@@ -1,0 +1,98 @@
+
+{% extends "base.html" %}
+
+{% block title %}Médicos registrados{% endblock %}
+
+{% block nav %}{% endblock %}
+
+{% block content %}
+
+<div class="container mt-4">
+
+    <h1>Médicos registrados</h1>
+
+    {% if aviso %}
+    <p class="alert alert-info">{{ aviso }}</p>
+    {% endif %}
+
+    <div class="mb-4">
+        <a href="{{ url_for('main_admin') }}"
+           class="btn btn-outline-secondary">
+            Volver al dashboard
+        </a>
+
+        <a href="{{ url_for('alta_medico') }}"
+           class="btn btn-primary">
+            Añadir médico
+        </a>
+    </div>
+
+    {% if error %}
+        <p class="alert alert-danger">{{ error }}</p>
+    {% endif %}
+
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nombre y apellido</th>
+                <th>Matrícula</th>
+                <th>ID especialidad</th>
+                <th>Agenda</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for medico in medicos %}
+            <tr>
+                <td>{{ medico.id }}</td>
+
+                <td>
+                    {{ medico.nombre }}
+                    {{ medico.apellido }}
+                </td>
+
+                <td>{{ medico.matricula }}</td>
+
+                <td>{{ medico.id_especialidades }}</td>
+
+                <td>
+                   <a href="{{ url_for('configurar_agenda_medico', id_medico=medico.id) }}">
+                        Configurar agenda
+                    </a>
+
+                   |
+
+                    <a href="{{ url_for('ver_turnos_medico', id_medico=medico.id) }}">
+                        Ver turnos
+                    </a>
+                    </a>
+
+                    |
+
+                   <form
+                        action="{{ url_for('dar_de_baja_medico', id_medico=medico.id) }}"
+                        method="POST"
+                        style="display: inline;"
+                        onsubmit="return confirm('¿Confirmás que querés dar de baja a este médico?');"
+                    >
+                        <button type="submit" class="btn btn-outline-danger btn-sm">
+                            Dar de baja
+                        </button>
+                    </form>
+                </td>
+            </tr>
+
+            {% else %}
+            <tr>
+                <td colspan="5">
+                    No hay médicos registrados.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+</div>
+
+{% endblock %}
