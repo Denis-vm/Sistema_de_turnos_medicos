@@ -281,6 +281,10 @@ def obtener_todos_los_turnos():
     return turnos_repository.obtener_todos_los_turnos()
 
 
+def obtener_turnos_por_medico(id_medico):
+    turnos_repository.actualizar_estados_automaticos()
+    return turnos_repository.obtener_turnos_por_medico(id_medico)
+
 # --------------------------------------------------
 # OBTENER UN TURNO POR ID
 # --------------------------------------------------

@@ -85,8 +85,16 @@
                             </th>
                             <td class="sticky-2 num">{{ f.consultorio }}</td>
                             {% for c in f.celdas %}
-                                {% if c %}<td class="{{ 'is-now' if loop.index0 + horas[0] == agenda.ahora }}" data-estado="{{ c.estado }}"><span class="pill pill--{{ c.estado }}">{{ c.label }}</span></td>
-                                {% else %}<td class="off"></td>{% endif %}
+                            <td class="{{ 'is-now' if loop.index0 + horas[0] == agenda.ahora }}">
+                                {% for t in c.turnos %}
+                                    <span
+                                        class="pill pill--{{ t.estado }}"
+                                        data-estado="{{ t.estado }}"
+                                    >
+                                        {{ t.label }}
+                                    </span>
+                                {% endfor %}
+                            </td>
                             {% endfor %}
                         </tr>
                         {% else %}

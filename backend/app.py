@@ -9,7 +9,7 @@ from backend.routes.turnos import turnos_bp
 from backend.routes.consultorios import consultorios_bp
 from backend.routes.autenticacion import autenticacion_bp
 from backend.routes.coberturas import coberturas_bp
-
+from backend.routes.dashboard import dashboard_bp
 
 app = Flask(__name__)
 
@@ -32,7 +32,7 @@ app.register_blueprint(autenticacion_bp, url_prefix="/auth")
 # Endpoints de coberturas y consultorios
 app.register_blueprint(coberturas_bp, url_prefix="/coberturas")
 app.register_blueprint(consultorios_bp, url_prefix="/consultorios")
-
+app.register_blueprint(dashboard_bp, url_prefix="/dashboard")
 
 @app.errorhandler(404)
 def page_not_found(e):

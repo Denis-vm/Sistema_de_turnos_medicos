@@ -91,7 +91,7 @@ def obtener_medicos(id_especialidad, id_cobertura=None, particular=False):
 
     except requests.RequestException as error:
         print(f'Error al consultar médicos: {error}')
-        return []
+        return None
 
 
 # --------------------------------------------------
@@ -134,7 +134,7 @@ def obtener_agenda_disponible(id_medico):
 
     except requests.RequestException as error:
         print(f'Error al consultar agenda disponible: {error}')
-        return []
+        return None
 
 
 # --------------------------------------------------

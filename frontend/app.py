@@ -18,7 +18,6 @@ from frontend.api import (
     obtener_coberturas,
     obtener_datos_iniciales,
     obtener_medicos,
-    obtener_disponibilidad,
     obtener_agenda_disponible,
     enviar_turno
 )
@@ -127,49 +126,43 @@ def solicitar_turno():
 
     if accion == 'volver_especialidad':
 
+        especialidades_lista = obtener_especialidades()
         return render_template(
             'reserva/turnos.html',
-            especialidades=obtener_especialidades(),
+            especialidades=especialidades_lista,
             etapa=1,
             datos_paciente=datos_paciente
         )
 
     # PASO 2: DATOS DEL PACIENTE Y BÚSQUEDA DE MÉDICOS
-
     if accion == 'buscar_medicos':
 
         id_especialidad = datos_paciente.get('id_especialidad')
         id_cobertura = datos_paciente.get('id_cobertura')
         tiene_cobertura = datos_paciente.get('tiene_cobertura')
 
-        try:
-            id_especialidad = int(id_especialidad)
-
-            if id_especialidad < 1:
-                raise ValueError
-
-        except (ValueError, TypeError):
-            return 'Especialidad inválida', 400
-
-        if tiene_cobertura == 'si':
-
-            if not id_cobertura:
-                return 'Tenés que seleccionar una cobertura', 400
-
+        if tiene_cobertura == 'si' and id_cobertura:
             medicos_lista = obtener_medicos(
                 id_especialidad,
                 id_cobertura=id_cobertura
             )
 
         elif tiene_cobertura == 'no':
-
             medicos_lista = obtener_medicos(
                 id_especialidad,
                 particular=True
             )
 
         else:
-            return 'Tenés que indicar si tenés cobertura médica', 400
+            return 'Tenés que indicar una cobertura médica válida.', 400
+
+        if medicos_lista is None:
+            return render_template(
+                'reserva/turnos.html',
+                etapa=2,
+                datos_paciente=datos_paciente,
+                error='No se pudo consultar la lista de médicos. Intentá nuevamente.'
+            ), 503
 
         return render_template(
             'reserva/turnos.html',
@@ -180,27 +173,30 @@ def solicitar_turno():
 
     if accion == 'volver_datos':
 
+        coberturas_lista = obtener_coberturas()
         return render_template(
             'reserva/turnos.html',
-            coberturas=obtener_coberturas(),
+            coberturas=coberturas_lista,
             etapa=2,
             datos_paciente=datos_paciente
         )
+
 
     # PASO 3: SELECCIONAR MÉDICO
 
     if accion == 'elegir_medico':
 
-        try:
-            id_medico = int(datos_paciente.get('id_medico'))
-
-            if id_medico < 1:
-                raise ValueError
-
-        except (ValueError, TypeError):
-            return 'Médico inválido', 400
+        id_medico = datos_paciente.get('id_medico')
 
         agenda_disponible = obtener_agenda_disponible(id_medico)
+
+        if agenda_disponible is None:
+            return render_template(
+                'reserva/turnos.html',
+                etapa=3,
+                datos_paciente=datos_paciente,
+                error='No se pudo consultar la agenda del médico. Intentá nuevamente.'
+            ), 503
 
         return render_template(
             'reserva/turnos.html',
@@ -217,21 +213,25 @@ def solicitar_turno():
 
         id_especialidad = datos_paciente.get('id_especialidad')
         id_cobertura = datos_paciente.get('id_cobertura')
-        tiene_cobertura = datos_paciente.get('tiene_cobertura')
 
-        if tiene_cobertura == 'si':
-
+        if datos_paciente.get('tiene_cobertura') == 'si':
             medicos_lista = obtener_medicos(
                 id_especialidad,
                 id_cobertura=id_cobertura
             )
-
         else:
-
             medicos_lista = obtener_medicos(
                 id_especialidad,
                 particular=True
             )
+            
+        if medicos_lista is None:
+            return render_template(
+                'reserva/turnos.html',
+                etapa=3,
+                datos_paciente=datos_paciente,
+                error='No se pudo consultar la lista de médicos. Intentá nuevamente.'
+            ), 503
 
         return render_template(
             'reserva/turnos.html',
@@ -241,93 +241,13 @@ def solicitar_turno():
         )
 
     # PASO 4: SELECCIONAR HORARIO Y CREAR TURNO
-
     if accion == 'seleccionar_horario':
 
-        fecha_hora = datos_paciente.get('fecha_hora')
         id_medico = datos_paciente.get('id_medico')
-        id_consultorio = datos_paciente.get('id_consultorio')
-
-        try:
-            id_medico = int(id_medico)
-            id_consultorio = int(id_consultorio)
-
-            if id_medico < 1 or id_consultorio < 1:
-                raise ValueError
-
-        except (ValueError, TypeError):
-            return 'Médico o consultorio inválido', 400
-
-        try:
-            fecha_hora = str(fecha_hora).replace('T', ' ')
-
-            fecha_hora = datetime.strptime(
-                fecha_hora,
-                '%Y-%m-%d %H:%M:%S'
-            ).strftime('%Y-%m-%d %H:%M:%S')
-
-        except (ValueError, TypeError):
-            return 'La fecha y hora seleccionadas no son válidas', 400
-
-        fecha = fecha_hora[:10]
-
-        # Verificar que el horario siga disponible.
-
-        disponibilidad = obtener_disponibilidad(
-            id_medico,
-            fecha
-        )
-
-        if not isinstance(disponibilidad, dict):
-            return 'No se pudo verificar la disponibilidad', 500
-
-        horarios = disponibilidad.get('horarios_disponibles', [])
-
-        horario_disponible = any(
-            str(horario.get('fecha_hora', '')).replace('T', ' ') == fecha_hora
-            and str(horario.get('id_consultorio')) == str(id_consultorio)
-            for horario in horarios
-        )
-
-        if not horario_disponible:
-
-            return render_template(
-                'reserva/turnos.html',
-                etapa=4,
-                id_medico=id_medico,
-                agenda_disponible=obtener_agenda_disponible(id_medico),
-                datos_paciente=datos_paciente,
-                error='El horario seleccionado ya no está disponible. Elegí otro.'
-            )
-
-        # Determinar modalidad de pago.
-
-        tiene_cobertura = datos_paciente.get('tiene_cobertura')
-
-        if tiene_cobertura == 'si':
-
-            id_cobertura = datos_paciente.get('id_cobertura')
-
-            if not id_cobertura:
-                return 'No se seleccionó una cobertura médica', 400
-
-            try:
-                id_cobertura = int(id_cobertura)
-            except (ValueError, TypeError):
-                return 'La cobertura seleccionada no es válida', 400
-
-            modalidad_pago = 'cobertura'
-
-        elif tiene_cobertura == 'no':
-
-            id_cobertura = None
-            modalidad_pago = 'particular'
-
-        else:
-            return 'No se indicó si el paciente tiene cobertura', 400
+        id_cobertura = datos_paciente.get('id_cobertura')
 
         datos_turno = {
-            'fecha_hora': fecha_hora,
+            'fecha_hora': datos_paciente.get('fecha_hora'),
             'dni': datos_paciente.get('dni', '').strip(),
             'nombre': datos_paciente.get('nombre', '').strip(),
             'apellido': datos_paciente.get('apellido', '').strip(),
@@ -335,12 +255,11 @@ def solicitar_turno():
             'fecha_nacimiento': datos_paciente.get('fecha_nacimiento'),
             'telefono': datos_paciente.get('telefono'),
             'id_medico': id_medico,
-            'id_consultorio': id_consultorio,
+            'id_consultorio': datos_paciente.get('id_consultorio'),
             'id_cobertura': id_cobertura
         }
 
         try:
-
             respuesta_turno = enviar_turno(datos_turno)
 
             id_turno = respuesta_turno.get('id')
@@ -352,6 +271,8 @@ def solicitar_turno():
                     500
                 )
 
+            modalidad_pago = datos_turno_confirmado.get('modalidad_pago')
+
             return render_template(
                 'reserva/turnos.html',
                 etapa=5,
@@ -359,7 +280,6 @@ def solicitar_turno():
                 datos_turno=datos_turno_confirmado,
                 datos_paciente=datos_paciente,
                 modalidad_pago=modalidad_pago
-
             )
 
         except requests.RequestException as error:
@@ -582,6 +502,10 @@ def recepcion_checkin():
     exito = False
     turno = session.get('checkin_turno')
 
+    headers = {
+        'Authorization': f'Bearer {token}'
+    }
+
     if request.method == 'POST':
 
         id_turno = request.form.get('id_turno', '').strip()
@@ -590,40 +514,29 @@ def recepcion_checkin():
         if not codigo:
             mensaje = 'Ingresá o escaneá un código de confirmación.'
 
+        elif id_turno and not id_turno.isdigit():
+            mensaje = 'El número de turno debe ser válido.'
+
         else:
             try:
 
-                # Si se ingresó un ID, utiliza el check-in manual.
                 if id_turno:
+                    respuesta = requests.post(
+                        f'{API_URL}/turnos/{id_turno}/check-in',
+                        json={'codigo': codigo},
+                        headers=headers,
+                        timeout=10
+                    )
 
-                    if not id_turno.isdigit():
-                        mensaje = 'El número de turno debe ser válido.'
-
-                    else:
-                        respuesta = requests.post(
-                            f'{API_URL}/turnos/{id_turno}/check-in',
-                            json={'codigo': codigo},
-                            headers={
-                                'Authorization': f'Bearer {token}'
-                            },
-                            timeout=10
-                        )
-
-                # Si no hay ID, utiliza el código del QR.
                 else:
                     respuesta = requests.post(
                         f'{API_URL}/turnos/check-in-qr',
                         json={'codigo': codigo},
-                        headers={
-                            'Authorization': f'Bearer {token}'
-                        },
+                        headers=headers,
                         timeout=10
                     )
 
-                if id_turno and not id_turno.isdigit():
-                    pass
-
-                elif respuesta.status_code == 200:
+                if respuesta.status_code == 200:
 
                     datos = respuesta.json()
 
@@ -634,11 +547,14 @@ def recepcion_checkin():
 
                     turno = datos.get('turno')
 
-                    # Conservar los datos del último check-in.
                     if turno:
                         session['checkin_turno'] = turno
 
                     exito = True
+
+                elif respuesta.status_code in (401, 403):
+                    session.clear()
+                    return redirect(url_for('acceso_admin'))
 
                 else:
                     mensaje = respuesta.json().get(
@@ -653,7 +569,6 @@ def recepcion_checkin():
             session['checkin_mensaje'] = mensaje
             return redirect(url_for('recepcion_checkin'))
 
-    # Recuperar el mensaje después de la redirección.
     if request.method == 'GET':
         mensaje = session.pop('checkin_mensaje', None)
         exito = mensaje is not None
@@ -665,8 +580,8 @@ def recepcion_checkin():
         turno=turno
     )
 
-# COMPROBAR ACCESO A PANTALLAS ADMINISTRATIVAS
 
+# COMPROBAR ACCESO A PANTALLAS ADMINISTRATIVAS
 def verificar_acceso_admin():
 
     token = session.get('access_token')
@@ -676,7 +591,7 @@ def verificar_acceso_admin():
 
     try:
         respuesta = requests.get(
-            f'{API_URL}/agenda',
+            f'{API_URL}/usuarios',
             headers={
                 'Authorization': f'Bearer {token}'
             },
@@ -753,7 +668,7 @@ def ver_turnos_medico(id_medico):
 
     try:
         respuesta = requests.get(
-            f'{API_URL}/turnos',
+            f'{API_URL}/turnos/medico/{id_medico}',
             headers={
                 'Authorization': f'Bearer {token}'
             },
@@ -762,11 +677,7 @@ def ver_turnos_medico(id_medico):
 
         if respuesta.status_code == 200:
 
-            turnos = respuesta.json()
-
-            for turno in turnos:
-                if turno['id_medico'] == id_medico:
-                    turnos_medico.append(turno)
+            turnos_medico = respuesta.json()
 
         elif respuesta.status_code in (401, 403):
             session.clear()
@@ -862,71 +773,66 @@ def alta_medico():
     except (requests.RequestException, ValueError):
         error = 'No se pudieron cargar las especialidades.'
 
+
     if request.method == 'POST' and error is None:
 
         try:
             id_especialidad = int(
                 request.form.get('id_especialidades', '')
             )
-
-            if id_especialidad < 1:
-                raise ValueError
-
         except (ValueError, TypeError):
-            error = 'Seleccioná una especialidad válida.'
+            id_especialidad = 0
 
-        else:
+        datos = {
+            'nombre': request.form.get('nombre', '').strip(),
+            'apellido': request.form.get('apellido', '').strip(),
+            'dni': request.form.get('dni', '').strip(),
+            'fecha_nacimiento': request.form.get(
+                'fecha_nacimiento', ''
+            ),
+            'matricula': request.form.get('matricula', '').strip(),
+            'id_especialidades': id_especialidad,
+            'email': request.form.get('email', '').strip(),
+            'telefono': request.form.get('telefono', '').strip()
+        }
 
-            datos = {
-                'nombre': request.form.get('nombre', '').strip(),
-                'apellido': request.form.get('apellido', '').strip(),
-                'dni': request.form.get('dni', '').strip(),
-                'fecha_nacimiento': request.form.get(
-                    'fecha_nacimiento',
-                    ''
-                ),
-                'matricula': request.form.get('matricula', '').strip(),
-                'id_especialidades': id_especialidad,
-                'email': request.form.get('email', '').strip(),
-                'telefono': request.form.get('telefono', '').strip()
-            }
+        try:
+            respuesta = requests.post(
+                f'{API_URL}/medicos',
+                json=datos,
+                headers=headers,
+                timeout=10
+            )
 
-            try:
-                respuesta = requests.post(
-                    f'{API_URL}/medicos',
-                    json=datos,
-                    headers=headers,
-                    timeout=10
-                )
+            resultado = respuesta.json()
 
-                resultado = respuesta.json()
+            if respuesta.status_code == 201:
 
-                if respuesta.status_code == 201:
+                id_nuevo = resultado.get('id')
 
-                    id_nuevo = resultado.get('id')
-
-                    if id_nuevo:
-                        return redirect(
-                            url_for(
-                                'configurar_agenda_medico',
-                                id_medico=id_nuevo
-                            )
+                if id_nuevo:
+                    return redirect(
+                        url_for(
+                            'configurar_agenda_medico',
+                            id_medico=id_nuevo
                         )
-
-                    error = 'El médico se creó, pero no se recibió su identificador.'
-
-                elif respuesta.status_code == 401:
-                    session.clear()
-                    return redirect(url_for('acceso_admin'))
-
-                else:
-                    error = resultado.get(
-                        'error',
-                        'No se pudo registrar el médico.'
                     )
 
-            except (requests.RequestException, ValueError):
-                error = 'No se pudo conectar con el backend.'
+                error = 'El médico se creó, pero no se recibió su identificador.'
+
+            elif respuesta.status_code in (401, 403):
+                session.clear()
+                return redirect(url_for('acceso_admin'))
+
+            else:
+                error = resultado.get(
+                    'error',
+                    'No se pudo registrar el médico.'
+                )
+
+        except (requests.RequestException, ValueError):
+            error = 'No se pudo conectar con el backend.'
+
 
     return render_template(
         'alta_medico.html',
@@ -996,77 +902,59 @@ def configurar_agenda_medico(id_medico):
         inicio = request.form.get('hora_inicio', '')
         fin = request.form.get('hora_fin', '')
 
-        dias_validos = [
-            valor for valor, nombre in dias_opciones
-        ]
+        try:
+            duracion_turno = int(
+                request.form.get('duracion_turno', 30)
+            )
+        except (ValueError, TypeError):
+            duracion_turno = 0
 
-        if id_consultorio < 1:
-            error = 'Seleccioná un consultorio válido.'
-
-        elif not seleccionados or any(
-            dia not in dias_validos for dia in seleccionados
-        ):
-            error = 'Seleccioná días de atención válidos.'
-
-        elif not inicio or not fin or inicio >= fin:
-            error = 'Revisá los horarios de atención.'
+        if not seleccionados:
+            error = 'Seleccioná al menos un día de atención.'
 
         else:
+            guardados = []
+            fallidos = []
 
-            try:
-                duracion_turno = int(
-                    request.form.get('duracion_turno', 30)
-                )
+            for dia in seleccionados:
 
-                if duracion_turno < 1:
-                    raise ValueError
+                datos = {
+                    'dia_semana': dia,
+                    'hora_inicio': inicio,
+                    'hora_fin': fin,
+                    'duracion_turno': duracion_turno,
+                    'id_medico': id_medico,
+                    'id_consultorio': id_consultorio
+                }
 
-            except (ValueError, TypeError):
-                duracion_turno = 0
-                error = 'La duración del turno debe ser un número positivo.'
+                try:
+                    respuesta = requests.post(
+                        f'{API_URL}/agenda',
+                        json=datos,
+                        headers=headers,
+                        timeout=10
+                    )
 
-            if error is None:
+                    if respuesta.status_code == 201:
+                        guardados.append(dia)
 
-                guardados = []
-                fallidos = []
+                    elif respuesta.status_code in (401, 403):
+                        session.clear()
+                        return redirect(url_for('acceso_admin'))
 
-                for dia in seleccionados:
-
-                    datos = {
-                        'dia_semana': dia,
-                        'hora_inicio': inicio,
-                        'hora_fin': fin,
-                        'duracion_turno': duracion_turno,
-                        'id_medico': id_medico,
-                        'id_consultorio': id_consultorio
-                    }
-
-                    try:
-                        respuesta = requests.post(
-                            f'{API_URL}/agenda',
-                            json=datos,
-                            headers=headers,
-                            timeout=10
+                    else:
+                        detalle = respuesta.json().get(
+                            'error',
+                            'No se pudo guardar.'
                         )
+                        fallidos.append((dia, detalle))
 
-                        if respuesta.status_code == 201:
-                            guardados.append(dia)
+                except (requests.RequestException, ValueError):
+                    fallidos.append(
+                        (dia, 'Error de conexión.')
+                    )
 
-                        elif respuesta.status_code == 401:
-                            session.clear()
-                            return redirect(url_for('acceso_admin'))
-
-                        else:
-                            detalle = respuesta.json().get(
-                                'error',
-                                'No se pudo guardar.'
-                            )
-                            fallidos.append((dia, detalle))
-
-                    except (requests.RequestException, ValueError):
-                        fallidos.append(
-                            (dia, 'Error de conexión.')
-                        )
+            # El manejo de fallidos continúa debajo.
 
                 if fallidos:
 
@@ -1106,93 +994,72 @@ def configurar_agenda_medico(id_medico):
         error=error
     )
 
+
 # Main Page - Admin
 @app.route("/admin")
 def main_admin():
-     acceso = verificar_acceso_admin()
 
-     if acceso is not None:
-         return acceso
+    acceso = verificar_acceso_admin()
 
-     hoy = datetime.now()
+    if acceso is not None:
+        return acceso
 
-     dias = [
+    token = session.get("access_token")
+
+    headers = {
+        "Authorization": f"Bearer {token}"
+    }
+
+    try:
+        respuesta = requests.get(
+            f"{API_URL}/dashboard",
+            headers=headers,
+            timeout=10
+        )
+
+        if respuesta.status_code in (401, 403):
+            session.clear()
+            return redirect(url_for("acceso_admin"))
+
+        respuesta.raise_for_status()
+
+        datos = respuesta.json()
+
+    except requests.RequestException as error:
+        print(f"Error al obtener el dashboard: {error}")
+        return "No se pudieron cargar los datos del panel administrativo.", 503
+
+    except ValueError as error:
+        print(f"Respuesta inválida del dashboard: {error}")
+        return "El servidor devolvió datos inválidos.", 500
+
+    hoy = datetime.now()
+
+    dias = [
         "Lunes", "Martes", "Miércoles", "Jueves",
         "Viernes", "Sábado", "Domingo"
     ]
 
-     meses = [
+    meses = [
         "enero", "febrero", "marzo", "abril",
         "mayo", "junio", "julio", "agosto",
         "septiembre", "octubre", "noviembre", "diciembre"
     ]
 
-     fecha_larga = (
+    fecha_larga = (
         f"{dias[hoy.weekday()]} {hoy.day} de "
         f"{meses[hoy.month - 1]} de {hoy.year}"
     )
 
-    # Si está autorizado, mostrar el dashboard
-     return render_template(
+    return render_template(
         "admin_index.html",
-        consultorios = [
-            {
-                "numero": 1,
-                "especialidad": "Cardiología",
-                "medicos": [
-                    {
-                        "nombre": "Dr. Pérez",
-                        "rango": "08:00 a 13:00"
-                    },
-                    {
-                        "nombre": "Dra. Gómez",
-                        "rango": "14:00 a 19:00"
-                    }
-                ]
-            },
-            {
-                "numero": 2,
-                "especialidad": "Pedriatría",
-                "medicos": []
-            }
-        ],
-        horas = [x for x in range(8, 20)],
-        agenda = {
-            "filas": [
-                {
-                    "medico": {"id":1, "nombre": "Juan", "apellido": "Peréz"},
-                    "nombre": "Dr. Pérez",
-                    "especialidad": "Cardiología",
-                    "consultorio": 1,
-                    "turno": "mañana",
-                    "celdas": [
-                        {"hora": "08:00", "estado": "atendido", "label": "Atendido"},
-                        {"hora": "08:00", "estado": "reservado", "label": "Reservado"},
-                        None
-                    ]
-                }
-            ],
-            "conteo": {
-                "atendido": 12,
-                "reservado": 8,
-                "confirmado": 5,
-                "disponible": 10,
-                "ausente": 2,
-                "cancelado": 1
-            },
-            "ocupacion": 66,
-            "ahora": 11
-        },
-        estados = {
-            "reservado": "Reservado",
-            "confirmado": "Confirmado",
-            "atendido": "Atendido",
-            "cancelado": "Cancelado",
-            "ausente": "Ausente",
-            "disponible": "Disponible"
-        },
-        fecha_larga = fecha_larga
+        consultorios=datos["consultorios"],
+        horas=datos["horas"],
+        agenda=datos["agenda"],
+        estados=datos["estados"],
+        fecha_larga=fecha_larga
     )
+
 
 # --------------------------------------------------
 # MANEJO DE ERRORES

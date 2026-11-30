@@ -74,6 +74,49 @@ def obtener_todos_los_turnos():
         if conn and conn.is_connected():
             conn.close()
 
+# Obtener los turnos de un médico
+def obtener_turnos_por_medico(id_medico):
+
+    conn = None
+    cursor = None
+
+    try:
+        conn = get_connection()
+        cursor = conn.cursor(dictionary=True)
+
+        query = """
+            SELECT
+                id,
+                fecha_hora,
+                estado,
+                codigo_enviado_mail,
+                horario_codigo_recepcionado,
+                modalidad_pago,
+                importe,
+                id_paciente,
+                id_medico,
+                id_consultorio,
+                id_cobertura
+            FROM turnos
+            WHERE id_medico = %s
+            ORDER BY fecha_hora ASC
+        """
+
+        cursor.execute(query, (id_medico,))
+
+        return cursor.fetchall()
+
+    except Exception as e:
+        raise RuntimeError(
+            f"Error al consultar los turnos del médico: {str(e)}"
+        )
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        if conn and conn.is_connected():
+            conn.close()
 
 # Obtener un turno por ID
 def obtener_turno_por_id(id_turno):
@@ -775,3 +818,4 @@ def actualizar_estados_automaticos():
     finally:
         cursor.close()
         conexion.close()
+

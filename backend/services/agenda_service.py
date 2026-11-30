@@ -98,81 +98,69 @@ def hay_superposicion(
 # OBTENER LOS HORARIOS DISPONIBLES DE UN MEDICO PARA UNA FECHA
 def obtener_disponibilidad_medico(id_medico, fecha):
 
-    conexion = get_connection()
-    cursor = conexion.cursor(dictionary=True)
+    dia_semana = DIAS_SEMANA[fecha.weekday()]
 
-    try:
-        dia_semana = DIAS_SEMANA[fecha.weekday()]
+    agendas = agenda_repository.obtener_agendas_por_medico_dia(
+        id_medico,
+        dia_semana
+    )
 
-        agendas = agenda_repository.obtener_agendas_por_medico_dia(
-            id_medico,
-            dia_semana
-        )
+    turnos_ocupados = agenda_repository.obtener_turnos_ocupados_medico_fecha(
+        id_medico,
+        dia_semana,
+        fecha
+    )
 
-        turnos_ocupados = agenda_repository.obtener_turnos_ocupados_medico_fecha(
-            id_medico,
-            dia_semana,
-            fecha
-        )
+    horarios_disponibles = []
 
-        turnos_ocupados = cursor.fetchall()
+    for agenda in agendas:
 
-        horarios_disponibles = []
+        inicio = agenda["hora_inicio"]
+        fin = agenda["hora_fin"]
+        duracion = agenda["duracion_turno"]
 
-        for agenda in agendas:
+        # Convertir timedelta a datetime.time si es necesario.
+        if isinstance(inicio, timedelta):
+            inicio = (datetime.min + inicio).time()
 
-            inicio = agenda["hora_inicio"]
-            fin = agenda["hora_fin"]
-            duracion = agenda["duracion_turno"]
+        if isinstance(fin, timedelta):
+            fin = (datetime.min + fin).time()
 
-            # Convertir timedelta a datetime.time si es necesario.
-            if isinstance(inicio, timedelta):
-                inicio = (datetime.min + inicio).time()
+        hora_actual = datetime.combine(fecha, inicio)
+        horario_fin = datetime.combine(fecha, fin)
 
-            if isinstance(fin, timedelta):
-                fin = (datetime.min + fin).time()
+        while hora_actual + timedelta(minutes=duracion) <= horario_fin:
 
-            hora_actual = datetime.combine(fecha, inicio)
-            horario_fin = datetime.combine(fecha, fin)
+            fin_turno = hora_actual + timedelta(minutes=duracion)
 
-            while hora_actual + timedelta(minutes=duracion) <= horario_fin:
+            ocupado = False
 
-                fin_turno = hora_actual + timedelta(minutes=duracion)
+            for turno in turnos_ocupados:
 
-                ocupado = False
+                inicio_ocupado = turno["fecha_hora"]
+                fin_ocupado = inicio_ocupado + timedelta(
+                    minutes=turno["duracion_turno"]
+                )
 
-                for turno in turnos_ocupados:
+                if (
+                    hora_actual < fin_ocupado
+                    and fin_turno > inicio_ocupado
+                ):
+                    ocupado = True
+                    break
 
-                    inicio_ocupado = turno["fecha_hora"]
-                    fin_ocupado = inicio_ocupado + timedelta(
-                        minutes=turno["duracion_turno"]
-                    )
+            if not ocupado and hora_actual > datetime.now():
 
-                    if (
-                        hora_actual < fin_ocupado
-                        and fin_turno > inicio_ocupado
-                    ):
-                        ocupado = True
-                        break
+                horarios_disponibles.append({
+                    "fecha_hora": hora_actual.strftime("%Y-%m-%d %H:%M:%S"),
+                    "hora": hora_actual.strftime("%H:%M"),
+                    "id_agenda": agenda["id"],
+                    "id_consultorio": agenda["id_consultorio"]
+                })
 
-                if not ocupado and hora_actual > datetime.now():
+            hora_actual += timedelta(minutes=duracion)
 
-                    horarios_disponibles.append({
-                        "fecha_hora": hora_actual.strftime(
-                            "%Y-%m-%d %H:%M:%S"
-                        ),
-                        "hora": hora_actual.strftime("%H:%M"),
-                        "id_agenda": agenda["id"],
-                        "id_consultorio": agenda["id_consultorio"]
-                    })
-
-                hora_actual += timedelta(minutes=duracion)
-
-        return horarios_disponibles
-
-    finally:
-        cursor.close()
-        conexion.close()
+    return horarios_disponibles
 
 
 # OBTENER LA DISPONIBILIDAD DE UN MEDICO PARA VARIOS DIAS
