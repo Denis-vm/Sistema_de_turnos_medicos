@@ -5,6 +5,34 @@
 {% block content %}
 <link rel="stylesheet" href=" {{ url_for('static', filename='css/admin.css') }}">
 <div class="admin-page" data-agenda>
+    <!-- Navegación administrativa -->
+    <nav class="admin-toolbar" aria-label="Navegación administrativa">
+
+        <a href="{{ url_for('main_admin') }}">
+            Inicio
+        </a>
+
+        <a href="{{ url_for('listar_medicos_frontend') }}">
+            Médicos
+        </a>
+
+        <a href="#agenda-general">
+            Agenda general
+        </a>
+
+        <a href="{{ url_for('alta_medico') }}">
+            Añadir médico
+        </a>
+
+        <a href="{{ url_for('recepcion_checkin') }}">
+            Check-in de pacientes
+        </a>
+
+        <form action="{{ url_for('logout') }}" method="POST">
+            <button type="submit">Cerrar sesión</button>
+        </form>
+
+    </nav>
     <header class="admin-title">
         <div>
             <p>Hoy</p>
@@ -28,7 +56,7 @@
     </div>
 
     {# ---- Agenda General ---- #}
-    <section>
+    <section id="agenda-general">
             <div class="section-bar">
                 <h2>Agenda General</h2>
                 <div class="seg">

@@ -18,42 +18,16 @@ from backend.validators.turnos_validator import (
     validar_codigo_checkin
 )
 
-from backend.validators.autenticacion_validador import validar_acceso
+from backend.validators.permisos import requiere_personal_autorizado
 
 
 # BLUEPRINT DE TURNOS
 turnos_bp = Blueprint('turnos', __name__)
 
-
-# COMPROBAR AUTENTICACIÓN DE USUARIO INTERNO
-def comprobar_autenticacion():
-
-    contenido, error, tipo_error = validar_acceso(
-        request.headers.get("Authorization", "")
-    )
-
-    if error is not None:
-
-        if tipo_error == "configuracion":
-            return jsonify({
-                "error": "Error de autenticación"
-            }), 500
-
-        return jsonify({
-            "error": "Token inválido o no proporcionado"
-        }), 401
-
-    return None
-
-
 # OBTENER TODOS LOS TURNOS
 @turnos_bp.route('', methods=['GET'])
+@requiere_personal_autorizado
 def get_turnos():
-
-    respuesta_auth = comprobar_autenticacion()
-
-    if respuesta_auth is not None:
-        return respuesta_auth
 
     try:
         turnos = obtener_todos_los_turnos()
@@ -68,12 +42,8 @@ def get_turnos():
 
 # OBTENER UN TURNO POR ID
 @turnos_bp.route('/<int:id_turno>', methods=['GET'])
+@requiere_personal_autorizado
 def get_turno(id_turno):
-
-    respuesta_auth = comprobar_autenticacion()
-
-    if respuesta_auth is not None:
-        return respuesta_auth
 
     try:
         turno = obtener_turno_por_id(id_turno)
@@ -159,14 +129,10 @@ def post_turno():
         }), 500
 
 
-# CANCELAR UN TURNO
+# CANCELAR UN TURNO DESDE ADMINISTRACION
 @turnos_bp.route('/<int:id_turno>', methods=['DELETE'])
+@requiere_personal_autorizado
 def delete_turno(id_turno):
-
-    respuesta_auth = comprobar_autenticacion()
-
-    if respuesta_auth is not None:
-        return respuesta_auth
 
     try:
         cancelar_turno(id_turno)
@@ -189,12 +155,8 @@ def delete_turno(id_turno):
 
 # CAMBIAR ESTADO DEL TURNO
 @turnos_bp.route('/<int:id_turno>/estado', methods=['PATCH'])
+@requiere_personal_autorizado
 def patch_estado_turno(id_turno):
-
-    respuesta_auth = comprobar_autenticacion()
-
-    if respuesta_auth is not None:
-        return respuesta_auth
 
     data = request.get_json(silent=True)
 
@@ -234,12 +196,8 @@ def patch_estado_turno(id_turno):
 
 # CHECK-IN MEDIANTE CÓDIGO
 @turnos_bp.route('/<int:id_turno>/check-in', methods=['POST'])
+@requiere_personal_autorizado
 def post_checkin(id_turno):
-
-    respuesta_auth = comprobar_autenticacion()
-
-    if respuesta_auth is not None:
-        return respuesta_auth
 
     data = request.get_json(silent=True)
 
@@ -316,12 +274,8 @@ def gestionar_turno_publico():
 
 # CHECK-IN AUTOMÁTICO MEDIANTE QR
 @turnos_bp.route('/check-in-qr', methods=['POST'])
+@requiere_personal_autorizado
 def post_checkin_qr():
-
-    respuesta_auth = comprobar_autenticacion()
-
-    if respuesta_auth is not None:
-        return respuesta_auth
 
     data = request.get_json(silent=True)
 

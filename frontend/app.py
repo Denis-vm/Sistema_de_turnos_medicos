@@ -517,7 +517,7 @@ def acceso_admin():
                     session.clear()
                     session['access_token'] = access_token
 
-                    return redirect(url_for('alta_medico'))
+                    return redirect(url_for('main_admin'))
 
             elif respuesta.status_code == 401:
                 error = 'Correo o contraseña incorrectos.'
@@ -571,10 +571,12 @@ def logout():
 @app.route('/recepcion/check-in', methods=['GET', 'POST'])
 def recepcion_checkin():
 
-    token = session.get('access_token')
+    acceso = verificar_acceso_admin()
 
-    if not token:
-        return redirect(url_for('acceso_admin'))
+    if acceso is not None:
+        return acceso
+
+    token = session.get('access_token')
 
     mensaje = None
     exito = False
@@ -663,6 +665,169 @@ def recepcion_checkin():
         turno=turno
     )
 
+# COMPROBAR ACCESO A PANTALLAS ADMINISTRATIVAS
+
+def verificar_acceso_admin():
+
+    token = session.get('access_token')
+
+    if not token:
+        return redirect(url_for('acceso_admin'))
+
+    try:
+        respuesta = requests.get(
+            f'{API_URL}/agenda',
+            headers={
+                'Authorization': f'Bearer {token}'
+            },
+            timeout=5
+        )
+
+    except requests.RequestException:
+        return 'No se pudo verificar el acceso.', 503
+
+    if respuesta.status_code in (401, 403):
+        session.clear()
+        return redirect(url_for('acceso_admin'))
+
+    if respuesta.status_code != 200:
+        return 'No se pudo verificar el acceso.', 503
+
+    return None
+
+
+
+# --------------------------------------------------
+# LISTADO DE MÉDICOS
+# --------------------------------------------------
+
+@app.route('/admin/medicos')
+def listar_medicos_frontend():
+
+    acceso = verificar_acceso_admin()
+
+    if acceso is not None:
+        return acceso
+
+    medicos = []
+    error = None
+
+    try:
+        respuesta = requests.get(
+            f'{API_URL}/medicos',
+            timeout=5
+        )
+
+        respuesta.raise_for_status()
+        medicos = respuesta.json()
+
+    except (requests.RequestException, ValueError):
+        error = 'No se pudieron cargar los médicos.'
+
+    aviso = session.pop('aviso_medicos', None)
+
+    return render_template(
+        'lista_medicos.html',
+        medicos=medicos,
+        error=error,
+        aviso=aviso
+    )
+
+
+# --------------------------------------------------
+# VER TURNOS DE UN MÉDICO
+# --------------------------------------------------
+
+@app.route('/admin/medicos/<int:id_medico>/turnos')
+def ver_turnos_medico(id_medico):
+
+    acceso = verificar_acceso_admin()
+
+    if acceso is not None:
+        return acceso
+
+    token = session.get('access_token')
+
+    turnos_medico = []
+    error = None
+
+    try:
+        respuesta = requests.get(
+            f'{API_URL}/turnos',
+            headers={
+                'Authorization': f'Bearer {token}'
+            },
+            timeout=10
+        )
+
+        if respuesta.status_code == 200:
+
+            turnos = respuesta.json()
+
+            for turno in turnos:
+                if turno['id_medico'] == id_medico:
+                    turnos_medico.append(turno)
+
+        elif respuesta.status_code in (401, 403):
+            session.clear()
+            return redirect(url_for('acceso_admin'))
+
+        else:
+            error = 'No se pudieron consultar los turnos.'
+
+    except (requests.RequestException, ValueError):
+        error = 'No se pudo conectar con el backend.'
+
+    return render_template(
+        'turnos_medico.html',
+        turnos=turnos_medico,
+        id_medico=id_medico,
+        error=error
+    )
+
+
+# --------------------------------------------------
+# DAR DE BAJA A UN MÉDICO
+# --------------------------------------------------
+
+@app.route('/admin/medicos/<int:id_medico>/baja', methods=['POST'])
+def dar_de_baja_medico(id_medico):
+
+    acceso = verificar_acceso_admin()
+
+    if acceso is not None:
+        return acceso
+
+    token = session.get('access_token')
+
+    try:
+        respuesta = requests.delete(
+            f'{API_URL}/medicos/{id_medico}',
+            headers={
+                'Authorization': f'Bearer {token}'
+            },
+            timeout=10
+        )
+
+        if respuesta.status_code == 200:
+            session['aviso_medicos'] = 'Médico dado de baja correctamente.'
+
+        elif respuesta.status_code in (401, 403):
+            session.clear()
+            return redirect(url_for('acceso_admin'))
+
+        else:
+            datos = respuesta.json()
+            session['aviso_medicos'] = datos.get(
+                'error',
+                'No se pudo dar de baja al médico.'
+            )
+
+    except (requests.RequestException, ValueError):
+        session['aviso_medicos'] = 'No se pudo completar la baja.'
+
+    return redirect(url_for('listar_medicos_frontend'))
+
 
 # --------------------------------------------------
 # ALTA DE MÉDICOS
@@ -671,10 +836,12 @@ def recepcion_checkin():
 @app.route('/admin/medicos/nuevo', methods=['GET', 'POST'])
 def alta_medico():
 
-    token = session.get('access_token')
+    acceso = verificar_acceso_admin()
 
-    if not token:
-        return redirect(url_for('acceso_admin'))
+    if acceso is not None:
+        return acceso
+
+    token = session.get('access_token')
 
     error = None
     especialidades = []
@@ -778,10 +945,12 @@ def alta_medico():
 )
 def configurar_agenda_medico(id_medico):
 
-    token = session.get('access_token')
+    acceso = verificar_acceso_admin()
 
-    if not token:
-        return redirect(url_for('acceso_admin'))
+    if acceso is not None:
+        return acceso
+
+    token = session.get('access_token')
 
     error = None
     mensaje = None
@@ -940,7 +1109,31 @@ def configurar_agenda_medico(id_medico):
 # Main Page - Admin
 @app.route("/admin")
 def main_admin():
-    return render_template(
+     acceso = verificar_acceso_admin()
+
+     if acceso is not None:
+         return acceso
+
+     hoy = datetime.now()
+
+     dias = [
+        "Lunes", "Martes", "Miércoles", "Jueves",
+        "Viernes", "Sábado", "Domingo"
+    ]
+
+     meses = [
+        "enero", "febrero", "marzo", "abril",
+        "mayo", "junio", "julio", "agosto",
+        "septiembre", "octubre", "noviembre", "diciembre"
+    ]
+
+     fecha_larga = (
+        f"{dias[hoy.weekday()]} {hoy.day} de "
+        f"{meses[hoy.month - 1]} de {hoy.year}"
+    )
+
+    # Si está autorizado, mostrar el dashboard
+     return render_template(
         "admin_index.html",
         consultorios = [
             {
@@ -998,7 +1191,7 @@ def main_admin():
             "ausente": "Ausente",
             "disponible": "Disponible"
         },
-        fecha_larga = "Miércoles 25 de noviembre de 2026"
+        fecha_larga = fecha_larga
     )
 
 # --------------------------------------------------
@@ -1022,7 +1215,7 @@ def internal_server_error(e):
 if __name__ == '__main__':
 
     app.run(
-        host='127.0.0.1',
+        host='0.0.0.0',
         port=5000,
         debug=True
     )

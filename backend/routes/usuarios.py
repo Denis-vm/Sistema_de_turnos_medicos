@@ -2,7 +2,7 @@
 from flask import Blueprint, jsonify, request
 from backend.services.usuarios_service import listar_usuarios, obtener_usuario_por_id, crear_usuario, existe_email, modificar_usuario
 from backend.services.autenticacion_service import verificar_token
-from backend.validators.autenticacion_validador import validar_acceso
+from backend.validators.permisos import requiere_personal_autorizado
 
 usuarios_bp = Blueprint("usuarios", __name__)
 
@@ -10,19 +10,8 @@ usuarios_bp = Blueprint("usuarios", __name__)
 
 # GET /usuarios
 @usuarios_bp.route("", methods=["GET"])
+@requiere_personal_autorizado
 def obtener_usuarios():
-
-    # Verificar que el usuario esté autenticado
-    contenido, error, tipo_error = validar_acceso(
-        request.headers.get("Authorization", "")
-    )
-
-    if error is not None:
-
-        if tipo_error == "configuracion":
-            return jsonify({"error": "Error de autenticación"}), 500
-
-        return jsonify({"error": "Token inválido o no proporcionado"}), 401
 
     # Si está autenticado, consultar los usuarios
     usuarios = listar_usuarios()
@@ -33,19 +22,8 @@ def obtener_usuarios():
 
 # GET /usuarios/{id}
 @usuarios_bp.route("/<int:id_usuario>", methods=["GET"])
+@requiere_personal_autorizado
 def obtener_usuario(id_usuario):
-
-    # Comprobar que el usuario esté autenticado
-    contenido, error, tipo_error = validar_acceso(
-        request.headers.get("Authorization", "")
-    )
-
-    if error is not None:
-
-        if tipo_error == "configuracion":
-            return jsonify({"error": "Error de autenticación"}), 500
-
-        return jsonify({"error": "Token inválido o no proporcionado"}), 401
 
     # Buscar al usuario solicitado
     usuario = obtener_usuario_por_id(id_usuario)
@@ -58,21 +36,8 @@ def obtener_usuario(id_usuario):
 
 # POST /usuarios
 @usuarios_bp.route("", methods=["POST"])
+@requiere_personal_autorizado
 def registrar_usuario():
-
-    # Comprobar que el usuario esté autenticado
-    contenido, error, tipo_error = validar_acceso(
-        request.headers.get("Authorization", "")
-    )
-
-    if error is not None:
-
-        if tipo_error == "configuracion":
-            return jsonify({"error": "Error de autenticación"}), 500
-
-        return jsonify({"error": "Token inválido o no proporcionado"}), 401
-
-
 
     datos = request.get_json(silent=True)
 
@@ -100,18 +65,8 @@ def registrar_usuario():
 
 # PATCH /usuarios/{id}
 @usuarios_bp.route("/<int:id_usuario>", methods=["PATCH"])
+@requiere_personal_autorizado
 def actualizar_usuario(id_usuario):
-    # Comprobar que el usuario esté autenticado
-    contenido, error, tipo_error = validar_acceso(
-        request.headers.get("Authorization", "")
-    )
-
-    if error is not None:
-
-        if tipo_error == "configuracion":
-            return jsonify({"error": "Error de autenticación"}), 500
-
-        return jsonify({"error": "Token inválido o no proporcionado"}), 401
 
     datos = request.get_json(silent=True)
 
