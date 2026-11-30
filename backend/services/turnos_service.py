@@ -7,6 +7,7 @@ from backend.db import get_connection
 from backend.validators.pacientes import validar_datos_paciente
 from backend.services.email_service import enviar_correo
 from backend.services.qr_service import generar_qr
+from backend.repositories import turnos_repository
 
 
 # --------------------------------------------------
@@ -105,14 +106,10 @@ def crear_turno(data):
         # VERIFICAR MÉDICO
         # --------------------------------------------------
 
-        sql_medico = """
-            SELECT id, acepta_particular, activo
-            FROM medicos
-            WHERE id = %s
-        """
-
-        cursor.execute(sql_medico, (id_medico,))
-        medico = cursor.fetchone()
+        medico = turnos_repository.obtener_medico_para_reserva(
+            cursor,
+            id_medico
+        )
 
         if not medico:
             raise ValueError("El médico seleccionado no existe.")
@@ -126,23 +123,13 @@ def crear_turno(data):
 
         if id_cobertura is not None:
 
-            sql_cobertura = """
-                SELECT c.id
-                FROM coberturas c
-                INNER JOIN medico_cobertura mc
-                    ON mc.id_cobertura = c.id
-                WHERE mc.id_medico = %s
-                  AND mc.id_cobertura = %s
-                  AND c.activa = 1
-                  AND c.aceptada_por_clinica = 1
-            """
-
-            cursor.execute(
-                sql_cobertura,
-                (id_medico, id_cobertura)
+            cobertura = turnos_repository.verificar_cobertura_medico(
+                cursor,
+                id_medico,
+                id_cobertura
             )
 
-            if not cursor.fetchone():
+            if not cobertura:
                 raise ValueError(
                     "El médico no acepta la cobertura seleccionada "
                     "o la cobertura no está activa."
@@ -159,15 +146,12 @@ def crear_turno(data):
         # VERIFICAR CONSULTORIO
         # --------------------------------------------------
 
-        sql_consultorio = """
-            SELECT id
-            FROM consultorios
-            WHERE id = %s
-        """
+        consultorio = turnos_repository.verificar_consultorio_reserva(
+            cursor,
+            id_consultorio
+        )
 
-        cursor.execute(sql_consultorio, (id_consultorio,))
-
-        if not cursor.fetchone():
+        if not consultorio:
             raise ValueError("El consultorio seleccionado no existe.")
 
         # --------------------------------------------------
@@ -176,26 +160,12 @@ def crear_turno(data):
 
         dia_semana = obtener_nombre_dia(fecha_hora)
 
-        sql_agenda = """
-            SELECT
-                id,
-                duracion_turno,
-                hora_inicio,
-                hora_fin
-            FROM agenda
-            WHERE id_medico = %s
-            AND id_consultorio = %s
-            AND dia_semana = %s
-            FOR UPDATE
-        """
-
-
-        cursor.execute(
-            sql_agenda,
-            (id_medico, id_consultorio, dia_semana)
+        agendas = turnos_repository.obtener_agendas_para_reserva(
+            cursor,
+            id_medico,
+            id_consultorio,
+            dia_semana
         )
-
-        agendas = cursor.fetchall()
 
         agenda_seleccionada = None
 
@@ -237,52 +207,15 @@ def crear_turno(data):
         # VERIFICAR QUE NO EXISTA OTRO TURNO SUPERPUESTO
         # --------------------------------------------------
 
-        sql_turno_existente = """
-            SELECT t.id
-            FROM turnos t
-            INNER JOIN agenda a
-                ON a.id_medico = t.id_medico
-               AND a.id_consultorio = t.id_consultorio
-               AND a.dia_semana = CASE DAYOFWEEK(t.fecha_hora)
-                    WHEN 1 THEN 'domingo'
-                    WHEN 2 THEN 'lunes'
-                    WHEN 3 THEN 'martes'
-                    WHEN 4 THEN 'miércoles'
-                    WHEN 5 THEN 'jueves'
-                    WHEN 6 THEN 'viernes'
-                    WHEN 7 THEN 'sábado'
-               END
-            WHERE (t.id_medico = %s OR t.id_consultorio = %s)
-              AND t.estado IN (
-                  'reservado',
-                  'confirmado',
-                  'atendido',
-                  'ausente'
-              )
-              AND t.fecha_hora < DATE_ADD(
-                  %s,
-                  INTERVAL %s MINUTE
-              )
-              AND DATE_ADD(
-                  t.fecha_hora,
-                  INTERVAL a.duracion_turno MINUTE
-              ) > %s
-            LIMIT 1
-            FOR UPDATE
-        """
-
-        cursor.execute(
-            sql_turno_existente,
-            (
-                id_medico,
-                id_consultorio,
-                fecha_hora,
-                duracion,
-                fecha_hora
-            )
+        turno_existente = turnos_repository.buscar_turno_superpuesto(
+            cursor,
+            id_medico,
+            id_consultorio,
+            fecha_hora,
+            duracion
         )
 
-        if cursor.fetchone():
+        if turno_existente:
             raise ValueError(
                 "El horario seleccionado ya fue reservado."
             )
@@ -291,47 +224,20 @@ def crear_turno(data):
         # BUSCAR O REGISTRAR PACIENTE POR DNI
         # --------------------------------------------------
 
-        sql_paciente = """
-            SELECT id
-            FROM pacientes
-            WHERE dni = %s
-            FOR UPDATE
-        """
-
-        cursor.execute(sql_paciente, (data["dni"],))
-        paciente = cursor.fetchone()
+        paciente = turnos_repository.buscar_paciente_por_dni_reserva(
+            cursor,
+            data["dni"]
+        )
 
         if paciente:
-
             id_paciente = paciente["id"]
 
         else:
 
-            sql_crear_paciente = """
-                INSERT INTO pacientes (
-                    dni,
-                    nombre,
-                    apellido,
-                    email,
-                    fecha_nacimiento,
-                    telefono
-                )
-                VALUES (%s, %s, %s, %s, %s, %s)
-            """
-
-            cursor.execute(
-                sql_crear_paciente,
-                (
-                    data["dni"],
-                    data["nombre"],
-                    data["apellido"],
-                    data["email"],
-                    data["fecha_nacimiento"],
-                    data.get("telefono") or None
-                )
+            id_paciente = turnos_repository.crear_paciente_reserva(
+                cursor,
+                data
             )
-
-            id_paciente = cursor.lastrowid
 
         # --------------------------------------------------
         # GENERAR CÓDIGO DE CONFIRMACIÓN
@@ -343,46 +249,16 @@ def crear_turno(data):
         # INSERTAR TURNO
         # --------------------------------------------------
 
-        sql_crear_turno = """
-            INSERT INTO turnos (
-                fecha_hora,
-                estado,
-                codigo_enviado_mail,
-                modalidad_pago,
-                importe,
-                id_paciente,
-                id_medico,
-                id_consultorio,
-                id_cobertura
-            )
-            VALUES (
-                %s,
-                'reservado',
-                %s,
-                %s,
-                NULL,
-                %s,
-                %s,
-                %s,
-                %s
-            )
-        """
-
-        cursor.execute(
-            sql_crear_turno,
-            (
-                fecha_hora,
-                codigo_confirmacion,
-                modalidad_pago,
-                id_paciente,
-                id_medico,
-                id_consultorio,
-                id_cobertura
-            )
+        id_turno = turnos_repository.insertar_turno_reserva(
+            cursor,
+            fecha_hora,
+            codigo_confirmacion,
+            modalidad_pago,
+            id_paciente,
+            id_medico,
+            id_consultorio,
+            id_cobertura
         )
-
-        id_turno = cursor.lastrowid
-
         conexion.commit()
 
         return id_turno
@@ -401,35 +277,8 @@ def crear_turno(data):
 # --------------------------------------------------
 
 def obtener_todos_los_turnos():
-
-    conexion = get_connection()
-    cursor = conexion.cursor(dictionary=True)
-
-    try:
-        sql = """
-            SELECT
-                id,
-                fecha_hora,
-                estado,
-                codigo_enviado_mail,
-                horario_codigo_recepcionado,
-                modalidad_pago,
-                importe,
-                id_paciente,
-                id_medico,
-                id_consultorio,
-                id_cobertura
-            FROM turnos
-            ORDER BY fecha_hora ASC
-        """
-
-        cursor.execute(sql)
-
-        return cursor.fetchall()
-
-    finally:
-        cursor.close()
-        conexion.close()
+    turnos_repository.actualizar_estados_automaticos()
+    return turnos_repository.obtener_todos_los_turnos()
 
 
 # --------------------------------------------------
@@ -437,46 +286,7 @@ def obtener_todos_los_turnos():
 # --------------------------------------------------
 
 def obtener_turno_por_id(id_turno):
-
-    conexion = get_connection()
-    cursor = conexion.cursor(dictionary=True)
-
-    try:
-        sql = """
-            SELECT
-                t.id,
-                t.fecha_hora,
-                t.estado,
-                t.codigo_enviado_mail,
-                t.horario_codigo_recepcionado,
-                t.modalidad_pago,
-                t.importe,
-                t.id_paciente,
-                t.id_medico,
-                m.nombre AS nombre_medico,
-                m.apellido AS apellido_medico,
-                e.nombre AS especialidad,
-                t.id_consultorio,
-                c.numero AS numero_consultorio,
-                c.piso,
-                t.id_cobertura
-            FROM turnos t
-            INNER JOIN medicos m
-                ON m.id = t.id_medico
-            INNER JOIN especialidades e
-                ON e.id = m.id_especialidades
-            INNER JOIN consultorios c
-                ON c.id = t.id_consultorio
-            WHERE t.id = %s
-        """
-
-        cursor.execute(sql, (id_turno,))
-
-        return cursor.fetchone()
-
-    finally:
-        cursor.close()
-        conexion.close()
+    return turnos_repository.obtener_turno_por_id(id_turno)
 
 
 # --------------------------------------------------
@@ -484,49 +294,11 @@ def obtener_turno_por_id(id_turno):
 # --------------------------------------------------
 
 def obtener_datos_correo_turno(id_turno):
-
-    conexion = get_connection()
-    cursor = conexion.cursor(dictionary=True)
-
-    try:
-        sql = """
-            SELECT
-                t.id,
-                t.fecha_hora,
-                t.codigo_enviado_mail,
-                p.nombre AS nombre_paciente,
-                p.apellido AS apellido_paciente,
-                p.email,
-                m.nombre AS nombre_medico,
-                m.apellido AS apellido_medico,
-                e.nombre AS especialidad,
-                c.numero AS numero_consultorio,
-                c.piso
-            FROM turnos t
-            INNER JOIN pacientes p
-                ON p.id = t.id_paciente
-            INNER JOIN medicos m
-                ON m.id = t.id_medico
-            INNER JOIN especialidades e
-                ON e.id = m.id_especialidades
-            INNER JOIN consultorios c
-                ON c.id = t.id_consultorio
-            WHERE t.id = %s
-        """
-
-        cursor.execute(sql, (id_turno,))
-
-        return cursor.fetchone()
-
-    finally:
-        cursor.close()
-        conexion.close()
-
+    return turnos_repository.obtener_datos_correo_turno(id_turno)
 
 # --------------------------------------------------
 # ENVIAR CORREO DE CONFIRMACIÓN
 # --------------------------------------------------
-
 
 def enviar_confirmacion_turno(id_turno):
 
@@ -554,37 +326,11 @@ def enviar_confirmacion_turno(id_turno):
     # El enlace tendrá una validez de 48 horas.
     fecha_expiracion = datetime.now() + timedelta(hours=48)
 
-    conexion = get_connection()
-    cursor = conexion.cursor()
-
-    try:
-        sql = """
-            UPDATE turnos
-            SET token_gestion_hash = %s,
-                token_gestion_expira_en = %s
-            WHERE id = %s
-              AND estado = 'reservado'
-        """
-
-        cursor.execute(
-            sql,
-            (token_hash, fecha_expiracion, id_turno)
-        )
-
-        if cursor.rowcount == 0:
-            raise ValueError(
-                "No se pudo generar el enlace de gestión del turno."
-            )
-
-        conexion.commit()
-
-    except Exception:
-        conexion.rollback()
-        raise
-
-    finally:
-        cursor.close()
-        conexion.close()
+    turnos_repository.guardar_token_gestion(
+        id_turno,
+        token_hash,
+        fecha_expiracion
+    )
 
     # Construir enlace del frontend
     frontend_url = os.getenv(
@@ -696,70 +442,23 @@ Centro Médico Salud Integral
 # --------------------------------------------------
 
 def cancelar_turno(id_turno):
-
-    conexion = get_connection()
-    cursor = conexion.cursor()
-
-    try:
-        sql = """
-            UPDATE turnos
-            SET estado = 'cancelado'
-            WHERE id = %s
-        """
-
-        cursor.execute(sql, (id_turno,))
-
-        if cursor.rowcount == 0:
-            raise ValueError("El turno no existe.")
-
-        conexion.commit()
-
-    except Exception:
-        conexion.rollback()
-        raise
-
-    finally:
-        cursor.close()
-        conexion.close()
-
+    return turnos_repository.cancelar_turno(id_turno)
 
 # --------------------------------------------------
 # CAMBIAR ESTADO DEL TURNO
 # --------------------------------------------------
 
 def cambiar_estado_turno(id_turno, estado):
-
-    conexion = get_connection()
-    cursor = conexion.cursor()
-
-    try:
-        sql = """
-            UPDATE turnos
-            SET estado = %s
-            WHERE id = %s
-        """
-
-        cursor.execute(sql, (estado, id_turno))
-
-        if cursor.rowcount == 0:
-            raise ValueError("El turno no existe.")
-
-        conexion.commit()
-
-    except Exception:
-        conexion.rollback()
-        raise
-
-    finally:
-        cursor.close()
-        conexion.close()
+    return turnos_repository.cambiar_estado_turno(
+        id_turno,
+        estado
+    )
 
 
 
 # --------------------------------------------------
 # CHECK-IN MEDIANTE CÓDIGO
 # --------------------------------------------------
-
 def realizar_checkin(id_turno, codigo):
 
     conexion = get_connection()
@@ -768,17 +467,10 @@ def realizar_checkin(id_turno, codigo):
     try:
         conexion.start_transaction()
 
-        sql = """
-            SELECT
-                codigo_enviado_mail,
-                estado
-            FROM turnos
-            WHERE id = %s
-            FOR UPDATE
-        """
-
-        cursor.execute(sql, (id_turno,))
-        turno = cursor.fetchone()
+        turno = turnos_repository.obtener_turno_para_checkin(
+            cursor,
+            id_turno
+        )
 
         if not turno:
             raise ValueError("El turno no existe.")
@@ -791,17 +483,16 @@ def realizar_checkin(id_turno, codigo):
                 "El turno no está disponible para check-in."
             )
 
-        sql_actualizar = """
-            UPDATE turnos
-            SET horario_codigo_recepcionado = NOW(),
-                estado = 'confirmado'
-            WHERE id = %s
-        """
-
-        cursor.execute(sql_actualizar, (id_turno,))
+        turnos_repository.actualizar_checkin(
+            cursor,
+            id_turno
+        )
 
         # Obtener los datos del turno después de registrar la llegada.
-        datos_turno = obtener_datos_correo_turno(id_turno)
+        datos_turno = turnos_repository.obtener_datos_correo_turno(
+            id_turno,
+            cursor
+        )
 
         if not datos_turno:
             raise ValueError(
@@ -844,37 +535,20 @@ def realizar_checkin(id_turno, codigo):
 
 def realizar_checkin_por_codigo(codigo):
 
-    conexion = get_connection()
-    cursor = conexion.cursor(dictionary=True)
+    resultados = turnos_repository.obtener_turno_por_codigo(codigo)
 
-    try:
-        sql = """
-            SELECT id
-            FROM turnos
-            WHERE codigo_enviado_mail = %s
-            LIMIT 2
-        """
+    if not resultados:
+        raise ValueError(
+            "El código QR no corresponde a ningún turno."
+        )
 
-        cursor.execute(sql, (codigo,))
-        resultados = cursor.fetchall()
+    if len(resultados) > 1:
+        raise ValueError(
+            "El código QR no identifica un turno único."
+        )
 
-        if not resultados:
-            raise ValueError(
-                "El código QR no corresponde a ningún turno."
-            )
+    id_turno = resultados[0]["id"]
 
-        if len(resultados) > 1:
-            raise ValueError(
-                "El código QR no identifica un turno único."
-            )
-
-        id_turno = resultados[0]["id"]
-
-    finally:
-        cursor.close()
-        conexion.close()
-
-    # Reutilizar la validación y el registro de llegada existentes.
     return realizar_checkin(id_turno, codigo)
 
 
@@ -902,18 +576,10 @@ def gestionar_turno(token, accion):
         conexion.start_transaction()
 
         # Buscar y bloquear el turno mientras se procesa la acción.
-        sql_buscar = """
-            SELECT
-                id,
-                estado,
-                token_gestion_expira_en
-            FROM turnos
-            WHERE token_gestion_hash = %s
-            FOR UPDATE
-        """
-
-        cursor.execute(sql_buscar, (token_hash,))
-        turno = cursor.fetchone()
+        turno = turnos_repository.obtener_turno_por_token(
+            cursor,
+            token_hash
+        )
 
         if not turno:
             raise ValueError(
@@ -935,18 +601,9 @@ def gestionar_turno(token, accion):
 
         nuevo_estado = "cancelado"
 
-        # Cambiar el estado e invalidar el token.
-        sql_actualizar = """
-            UPDATE turnos
-            SET estado = %s,
-                token_gestion_hash = NULL,
-                token_gestion_expira_en = NULL
-            WHERE id = %s
-        """
-
-        cursor.execute(
-            sql_actualizar,
-            (nuevo_estado, turno["id"])
+        turnos_repository.cancelar_turno_por_token(
+            cursor,
+            turno["id"]
         )
 
         conexion.commit()
