@@ -1,61 +1,15 @@
 from backend.db import get_connection
 
+import backend.repositories.consultorios_repository as consultorios_repo
 
 # OBTENER TODOS LOS CONSULTORIOS
 def obtener_todos_los_consultorios():
-    conn = None
-    cursor = None
-    try:
-        conn = get_connection()
-        cursor = conn.cursor(dictionary=True)
-
-        query = """
-            SELECT id, numero, piso
-            FROM consultorios
-            ORDER BY numero ASC
-        """
-
-        cursor.execute(query)
-        return cursor.fetchall()
-
-    except Exception as e:
-        raise RuntimeError(
-            f"Error al consultar consultorios: {str(e)}"
-        )
-    finally:
-        if cursor:
-            cursor.close()
-        if conn and conn.is_connected():
-            conn.close()
+    return consultorios_repo.obtener_todos()
 
 
 # OBTENER CONSULTORIO POR ID
 def obtener_consultorio_por_id(id_consultorio):
-    conn = None
-    cursor = None
-    try:
-        conn = get_connection()
-        cursor = conn.cursor(dictionary=True)
-
-        query = """
-            SELECT id, numero, piso
-            FROM consultorios
-            WHERE id = %s
-        """
-
-        cursor.execute(query, (id_consultorio,))
-        return cursor.fetchone()
-
-    except Exception as e:
-        raise RuntimeError(
-            f"Error al consultar consultorio: {str(e)}"
-        )
-    finally:
-        if cursor:
-            cursor.close()
-        if conn and conn.is_connected():
-            conn.close()
-
+    return consultorios_repo.obtener_por_id(id_consultorio)
 
 # CREAR CONSULTORIO
 def crear_consultorio(numero, piso):
