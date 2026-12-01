@@ -35,10 +35,22 @@
     </nav>
     <header class="admin-title">
         <div>
-            <p>Hoy</p>
+            <p>Panel administrativo</p>
             <h1>Resumen de Turnos</h1>
+            <p class="admin-title__date">{{ fecha_larga }}</p>
         </div>
-        <p class="admin-title__date">{{ fecha_larga }}</p>
+
+        <form action="{{ url_for('main_admin') }}" method="GET">
+            <label for="fecha">Consultar agenda:</label>
+            <input
+                type="date"
+                id="fecha"
+                name="fecha"
+                value="{{ fecha_seleccionada }}"
+                required
+            >
+            <button type="submit">Ver fecha</button>
+        </form>
     </header>
 
     {# ---- KPIs ----#}
@@ -72,7 +84,11 @@
                         <tr>
                             <th scope="col" class="sticky-1">Doctor</th>
                             <th scope="col" class="sticky-2">Cons.</th>
-                            {% for h in horas %}<th scope="col" class="{{ 'is-now' if h == agenda.ahora }}">{{ '%02d' % h }}:00 hs</th>{% endfor %}
+                            {% for h in horas %}
+                                <th scope="col" class="{{ 'is-now' if h == agenda.ahora }}">
+                                    {{ h }} hs
+                               </th>
+                            {% endfor %}
                         </tr>
                     </thead>
 

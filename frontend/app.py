@@ -1005,15 +1005,20 @@ def main_admin():
         return acceso
 
     token = session.get("access_token")
-
     headers = {
         "Authorization": f"Bearer {token}"
     }
 
+    fecha = request.args.get("fecha")
+
+    if not fecha:
+        fecha = datetime.now().strftime("%Y-%m-%d")
+
     try:
         respuesta = requests.get(
-            f"{API_URL}/dashboard",
+            f"{API_URL}/admin/dashboard",
             headers=headers,
+            params={"fecha": fecha},
             timeout=10
         )
 
@@ -1022,7 +1027,6 @@ def main_admin():
             return redirect(url_for("acceso_admin"))
 
         respuesta.raise_for_status()
-
         datos = respuesta.json()
 
     except requests.RequestException as error:
@@ -1033,7 +1037,10 @@ def main_admin():
         print(f"Respuesta inválida del dashboard: {error}")
         return "El servidor devolvió datos inválidos.", 500
 
-    hoy = datetime.now()
+    try:
+        fecha_dt = datetime.strptime(fecha, "%Y-%m-%d")
+    except ValueError:
+        return "La fecha seleccionada no es válida.", 400
 
     dias = [
         "Lunes", "Martes", "Miércoles", "Jueves",
@@ -1047,8 +1054,8 @@ def main_admin():
     ]
 
     fecha_larga = (
-        f"{dias[hoy.weekday()]} {hoy.day} de "
-        f"{meses[hoy.month - 1]} de {hoy.year}"
+        f"{dias[fecha_dt.weekday()]} {fecha_dt.day} de "
+        f"{meses[fecha_dt.month - 1]} de {fecha_dt.year}"
     )
 
     return render_template(
@@ -1057,7 +1064,8 @@ def main_admin():
         horas=datos["horas"],
         agenda=datos["agenda"],
         estados=datos["estados"],
-        fecha_larga=fecha_larga
+        fecha_larga=fecha_larga,
+        fecha_seleccionada=fecha
     )
 
 

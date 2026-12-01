@@ -39,9 +39,9 @@ def normalizar_texto(texto):
     )
 
 
-def obtener_datos_dashboard():
+def obtener_datos_dashboard(fecha_dt=None):
 
-    hoy = datetime.now()
+    hoy = fecha_dt if fecha_dt is not None else datetime.now()
     dias_semana = [
     "lunes",
     "martes",
