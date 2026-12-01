@@ -13,136 +13,47 @@ def obtener_consultorio_por_id(id_consultorio):
 
 # CREAR CONSULTORIO
 def crear_consultorio(numero, piso):
-    conn = None
-    cursor = None
-    try:
-        conn = get_connection()
-        cursor = conn.cursor()
+    existente = consultorios_repo.obtener_por_numero(numero)
+    if existente:
+        raise ValueError(f"Ya existe un consultorio con el número {numero}")
+    
+    nuevo_id = consultorios_repo.crear(numero, piso)
+    if not nuevo_id:
+        print(nuevo_id)
+        raise RuntimeError("No se pudo crear el consultorio en la base de datos")
 
-        query = """
-            INSERT INTO consultorios (numero, piso)
-            VALUES (%s, %s)
-        """
-
-        cursor.execute(query, (numero, piso))
-        conn.commit()
-
-        return cursor.lastrowid
-
-    except Exception as e:
-        if conn:
-            conn.rollback()
-        raise RuntimeError(
-            f"Error al crear consultorio: {str(e)}"
-        )
-    finally:
-        if cursor:
-            cursor.close()
-        if conn and conn.is_connected():
-            conn.close()
-
+    return nuevo_id
 
 # MODIFICAR CONSULTORIO
 def modificar_consultorio(id_consultorio, numero, piso):
-    conn = None
-    cursor = None
-    try:
-        conn = get_connection()
-        cursor = conn.cursor()
+    actual = consultorios_repo.obtener_por_id(id_consultorio)
+    if not actual:
+        raise LookupError("El consultorio no existe.")
 
-        query = """
-            UPDATE consultorios
-            SET numero = %s, piso = %s
-            WHERE id = %s
-        """
+    otro = consultorios_repo.obtener_por_numero(numero)
+    if otro and otro["id"] != id_consultorio:
+        raise ValueError(f"Ya existe otro consultorio con el número {numero}")
 
-        cursor.execute(
-            query, (numero, piso, id_consultorio)
-        )
+    filas = consultorios_repo.actualizar(id_consultorio, numero, piso)
+    if filas is None:
+        raise RuntimeError("No se pudo modificar el consultorio en la base de datos")
 
-        if cursor.rowcount == 0:
-            cursor.execute(
-                "SELECT id FROM consultorios WHERE id = %s",
-                (id_consultorio,)
-            )
-            if cursor.fetchone() is None:
-                raise ValueError("El consultorio no existe.")
-
-        conn.commit()
-        return True
-
-    except Exception:
-        if conn:
-            conn.rollback()
-        raise
-    finally:
-        if cursor:
-            cursor.close()
-        if conn and conn.is_connected():
-            conn.close()
-
+    return True
 
 # ELIMINAR CONSULTORIO
 def eliminar_consultorio(id_consultorio):
-    conn = None
-    cursor = None
-    try:
-        conn = get_connection()
-        cursor = conn.cursor()
+    actual = consultorios_repo.obtener_por_id(id_consultorio)
+    if not actual:
+        raise LookupError("El consultorio no existe.")
 
-        # Verificar si tiene turnos asociados
-        cursor.execute(
-            """
-            SELECT COUNT(*)
-            FROM turnos
-            WHERE id_consultorio = %s
-            """,
-            (id_consultorio,)
-        )
+    if consultorios_repo.contar_turnos_asociados(id_consultorio) > 0:
+        raise ValueError("No se puede eliminar el consultorio porque tiene turnos asociados.")
 
-        cantidad_turnos = cursor.fetchone()[0]
+    if consultorios_repo.contar_agendas_asociadas(id_consultorio) > 0:
+        raise ValueError("No se puede eliminar el consultorio porque tiene agendas asociadas.")
 
-        if cantidad_turnos > 0:
-            raise ValueError(
-                "No se puede eliminar el consultorio "
-                "porque tiene turnos asociados."
-            )
+    filas = consultorios_repo.eliminar(id_consultorio)
+    if not filas:
+        raise RuntimeError("No se pudo eliminar el consultorio en la base de datos.")
 
-        # Verificar si tiene agendas asociadas
-        cursor.execute(
-            """
-            SELECT COUNT(*)
-            FROM agenda
-            WHERE id_consultorio = %s
-            """,
-            (id_consultorio,)
-        )
-
-        cantidad_agendas = cursor.fetchone()[0]
-
-        if cantidad_agendas > 0:
-            raise ValueError(
-                "No se puede eliminar el consultorio "
-                "porque tiene agendas asociadas."
-            )
-
-        cursor.execute(
-            "DELETE FROM consultorios WHERE id = %s",
-            (id_consultorio,)
-        )
-
-        if cursor.rowcount == 0:
-            raise ValueError("El consultorio no existe.")
-
-        conn.commit()
-        return True
-
-    except Exception:
-        if conn:
-            conn.rollback()
-        raise
-    finally:
-        if cursor:
-            cursor.close()
-        if conn and conn.is_connected():
-            conn.close()
+    return True
