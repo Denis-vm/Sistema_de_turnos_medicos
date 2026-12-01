@@ -1,8 +1,9 @@
 import requests
 from concurrent.futures import ThreadPoolExecutor
+import os
 
 # URL BASE DE LA API REST DEL BACKEND
-API_URL = 'http://localhost:5001'
+API_URL = os.getenv('API_URL', 'http://localhost:5001')
 
 # --------------------------------------------------
 # ESPECIALIDADES
