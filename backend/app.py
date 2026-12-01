@@ -32,7 +32,7 @@ app.register_blueprint(autenticacion_bp, url_prefix="/auth")
 # Endpoints de coberturas y consultorios
 app.register_blueprint(coberturas_bp, url_prefix="/coberturas")
 app.register_blueprint(consultorios_bp, url_prefix="/consultorios")
-app.register_blueprint(dashboard_bp, url_prefix="/dashboard")
+app.register_blueprint(dashboard_bp)
 
 @app.errorhandler(404)
 def page_not_found(e):
