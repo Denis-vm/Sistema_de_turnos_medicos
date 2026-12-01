@@ -56,8 +56,11 @@ CREATE TABLE IF NOT EXISTS medico_cobertura (
 -- Tabla consultorios
 CREATE TABLE IF NOT EXISTS consultorios (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    numero VARCHAR(20) NOT NULL,
-    piso VARCHAR(50) NOT NULL
+    numero INT NOT NULL UNIQUE,
+    piso INT NOT NULL,
+
+    CHECK (numero > 0),
+    CHECK (piso >= 0)
 );
 
 -- Tabla agenda
@@ -191,7 +194,7 @@ INSERT INTO coberturas (nombre, descripcion, activa, aceptada_por_clinica) VALUE
 
 -- Datos consultorios
 INSERT INTO consultorios (numero, piso) VALUES
-(1, 'Planta baja'),
-(2, 'Primer piso'),
-(3, 'Primer piso'),
-(4, 'Segundo piso');
+(1, 0),
+(2, 1),
+(3, 1),
+(4, 2);

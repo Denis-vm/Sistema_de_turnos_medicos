@@ -75,6 +75,9 @@ def post_consultorio():
             'id': nuevo_id
         }), 201
 
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 409
+
     except Exception as e:
         return jsonify({
             'error': 'Error al crear consultorio',
@@ -105,8 +108,11 @@ def put_consultorio(id_consultorio):
             'mensaje': 'Consultorio modificado correctamente'
         }), 200
 
+    except LookupError as e:
+        return jsonify({"error": str(e)}), 404
+
     except ValueError as e:
-        return jsonify({'error': str(e)}), 404
+        return jsonify({'error': str(e)}), 409
 
     except Exception as e:
         return jsonify({
@@ -127,10 +133,11 @@ def delete_consultorio(id_consultorio):
             'mensaje': 'Consultorio eliminado correctamente'
         }), 200
 
+    except LookupError as e:
+        return jsonify({"error": str(e)}), 404
+
     except ValueError as e:
-        mensaje = str(e)
-        codigo = 404 if mensaje == "El consultorio no existe." else 409
-        return jsonify({'error': mensaje}), codigo
+        return jsonify({'error': str(e)}), 409
 
     except Exception as e:
         return jsonify({
