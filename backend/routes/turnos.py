@@ -229,13 +229,14 @@ def post_checkin(id_turno):
         }), 400
 
     try:
-        realizar_checkin(
+        resultado = realizar_checkin(
             id_turno,
             data['codigo']
         )
 
         return jsonify({
-            'mensaje': 'Check-in realizado correctamente'
+            'mensaje': 'Check-in realizado correctamente.',
+            'turno': resultado
         }), 200
 
     except ValueError as e:

@@ -486,8 +486,6 @@ def logout():
 # --------------------------------------------------
 # CHECK-IN DE RECEPCIÓN
 # --------------------------------------------------
-
-
 @app.route('/recepcion/check-in', methods=['GET', 'POST'])
 def recepcion_checkin():
 
@@ -500,7 +498,7 @@ def recepcion_checkin():
 
     mensaje = None
     exito = False
-    turno = session.get('checkin_turno')
+    turno = None
 
     headers = {
         'Authorization': f'Bearer {token}'
@@ -546,10 +544,6 @@ def recepcion_checkin():
                     )
 
                     turno = datos.get('turno')
-
-                    if turno:
-                        session['checkin_turno'] = turno
-
                     exito = True
 
                 elif respuesta.status_code in (401, 403):
@@ -566,10 +560,13 @@ def recepcion_checkin():
                 mensaje = 'No se pudo conectar con el backend.'
 
         if exito:
+            session['checkin_turno'] = turno
             session['checkin_mensaje'] = mensaje
             return redirect(url_for('recepcion_checkin'))
 
     if request.method == 'GET':
+
+        turno = session.pop('checkin_turno', None)
         mensaje = session.pop('checkin_mensaje', None)
         exito = mensaje is not None
 

@@ -314,6 +314,7 @@ def enviar_confirmacion_turno(id_turno):
     fecha_hora = datos["fecha_hora"]
     fecha = fecha_hora.strftime("%d/%m/%Y")
     hora = fecha_hora.strftime("%H:%M")
+    numero_turno = id_turno
 
     # El código QR se mantiene independiente del token de gestión.
     codigo = datos["codigo_enviado_mail"]
@@ -355,7 +356,7 @@ Hola {datos['nombre_paciente']} {datos['apellido_paciente']},
 Tu turno médico fue reservado correctamente.
 
 DATOS DEL TURNO
-
+Número de turno: {numero_turno}
 Médico: {datos['nombre_medico']} {datos['apellido_medico']}
 Especialidad: {datos['especialidad']}
 Fecha: {fecha}
@@ -389,6 +390,7 @@ Centro Médico Salud Integral
             <h3>Datos del turno</h3>
 
             <ul>
+                <li><strong>Número de turno:</strong> {numero_turno}</li>
                 <li><strong>Médico:</strong>
                     {datos['nombre_medico']} {datos['apellido_medico']}
                 </li>
