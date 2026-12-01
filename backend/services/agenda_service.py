@@ -31,6 +31,12 @@ def validar_horarios(hora_inicio, hora_fin):
     if inicio >= fin:
         return None, None, "La hora de inicio debe ser anterior a la de fin"
 
+    # Validar el horario de funcionamiento del centro.
+    apertura = datetime.strptime("08:00", "%H:%M")
+    cierre = datetime.strptime("20:00", "%H:%M")
+
+    if inicio < apertura or fin > cierre:
+     return None, None, "El centro médico atiende de 08:00 a 20:00"
     return (
         inicio.strftime("%H:%M:%S"),
         fin.strftime("%H:%M:%S"),

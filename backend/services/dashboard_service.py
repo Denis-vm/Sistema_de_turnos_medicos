@@ -11,6 +11,11 @@ from backend.services.especialidades_service import obtener_todas_las_especialid
 ZONA_AR = ZoneInfo("America/Argentina/Buenos_Aires")
 
 HORAS_AGENDA = list(range(8, 20))  # De 08:00 a 19:00 hs
+HORARIOS_30_MIN = [
+    f"{hora:02d}:{minuto:02d}"
+    for hora in range(8, 20)
+    for minuto in (0, 30)
+]
 
 DIAS_SEMANA = ["Lunes", "Martes", "Miercoles", "Jueves", "Viernes", "Sabado", "Domingo"]
 DIAS_LARGOS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
@@ -45,6 +50,15 @@ def _extraer_fecha_str(valor) -> str:
     if isinstance(valor, str):
         return valor.replace("T", " ").split(" ")[0]
     return valor.strftime("%Y-%m-%d")
+
+def _extraer_hora_minuto(valor) -> str:
+    """Devuelve la hora en formato HH:MM."""
+
+    if isinstance(valor, str):
+        hora_texto = valor.replace("T", " ").split(" ")[-1]
+        return ":".join(hora_texto.split(":")[:2])
+
+    return valor.strftime("%H:%M")
 
 
 def _formato_hhmm(valor) -> str:
@@ -102,7 +116,7 @@ def armar_consultorios_asignados(consultorios: list[dict], agendas: list[dict], 
 
 def armar_agenda_dia(
     fecha_dt: datetime,
-    hora_actual: int,
+    hora_actual: str,
     consultorios: list[dict],
     agendas: list[dict],
     turnos: list[dict],
@@ -126,7 +140,7 @@ def armar_agenda_dia(
     mapa_turnos = {}
     for t in turnos:
         if _extraer_fecha_str(t["fecha_hora"]) == fecha_str:
-            hora_t = _extraer_hora(t["fecha_hora"])
+            hora_t = _extraer_hora_minuto(t["fecha_hora"])
             mapa_turnos[(t["id_medico"], hora_t)] = t["estado"]
 
     filas = []
@@ -135,20 +149,23 @@ def armar_agenda_dia(
     for ag in agendas_hoy:
         id_med = ag["id_medico"]
         med = mapa_medicos[id_med]
-        desde = _extraer_hora(ag["hora_inicio"])
-        hasta = _extraer_hora(ag["hora_fin"])
-        turno_franja = "manana" if desde < 13 else "tarde"
+
+        desde = _formato_hhmm(ag["hora_inicio"])
+        hasta = _formato_hhmm(ag["hora_fin"])
+        turno_franja = "manana" if desde < "13:00" else "tarde"
+
         celdas = []
 
-        for h in HORAS_AGENDA:
-            if not (desde <= h < hasta):
+        for horario in HORARIOS_30_MIN:
+            if not (desde <= horario < hasta):
                 celdas.append(None)
                 continue
 
-            estado = mapa_turnos.get((id_med, h), "disponible")
+            estado = mapa_turnos.get((id_med, horario), "disponible")
             conteo[estado] += 1
+
             celdas.append({
-                "hora": f"{h:02d}:00",
+                "hora": horario,
                 "estado": estado,
                 "label": ESTADOS.get(estado, estado.capitalize())
             })
@@ -179,6 +196,8 @@ def armar_agenda_dia(
 
 def obtener_datos_dashboard(fecha_dt: datetime) -> dict:
     ahora_dt = datetime.now(ZONA_AR)
+    minuto_actual = 0 if ahora_dt.minute < 30 else 30
+    hora_actual = f"{ahora_dt.hour:02d}:{minuto_actual:02d}"
 
     consultorios = obtener_todos_los_consultorios() or []
     medicos = listar_medicos() or []
@@ -202,8 +221,8 @@ def obtener_datos_dashboard(fecha_dt: datetime) -> dict:
 
     return {
         "consultorios": armar_consultorios_asignados(consultorios, agendas, mapa_medicos),
-        "horas": HORAS_AGENDA,
-        "agenda": armar_agenda_dia(fecha_dt, ahora_dt.hour, consultorios, agendas, turnos, mapa_medicos),
+        "horas": HORARIOS_30_MIN,
+        "agenda": armar_agenda_dia(fecha_dt, hora_actual, consultorios, agendas, turnos, mapa_medicos),
         "estados": ESTADOS,
         "fecha_larga": fecha_larga
     }
