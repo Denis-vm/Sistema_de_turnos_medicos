@@ -72,7 +72,11 @@
                         <tr>
                             <th scope="col" class="sticky-1">Doctor</th>
                             <th scope="col" class="sticky-2">Cons.</th>
-                            {% for h in horas %}<th scope="col" class="{{ 'is-now' if h == agenda.ahora }}">{{ '%02d' % h }}:00 hs</th>{% endfor %}
+                            {% for h in horas %}
+                                <th scope="col" class="{{ 'is-now' if h == agenda.ahora }}">
+                                    {{ h }} hs
+                               </th>
+                            {% endfor %}
                         </tr>
                     </thead>
 
@@ -85,8 +89,13 @@
                             </th>
                             <td class="sticky-2 num">{{ f.consultorio }}</td>
                             {% for c in f.celdas %}
-                                {% if c %}<td class="{{ 'is-now' if loop.index0 + horas[0] == agenda.ahora }}" data-estado="{{ c.estado }}"><span class="pill pill--{{ c.estado }}">{{ c.label }}</span></td>
-                                {% else %}<td class="off"></td>{% endif %}
+                                {% if c %}
+                                    <td class="{{ 'is-now' if c.hora == agenda.ahora }}" data-estado="{{ c.estado }}">
+                                        <span class="pill pill--{{ c.estado }}">{{ c.label }}</span>
+                                    </td>
+                                {% else %}
+                                    <td class="off"></td>
+                                {% endif %}
                             {% endfor %}
                         </tr>
                         {% else %}

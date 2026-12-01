@@ -13,7 +13,7 @@ from flask import (
     session
 )
 
-from api import (
+from frontend.api import (
     obtener_especialidades,
     obtener_coberturas,
     obtener_datos_iniciales,
@@ -1110,9 +1110,9 @@ def configurar_agenda_medico(id_medico):
 @app.route("/admin")
 def main_admin():
 
-     acceso = verificar_acceso_admin()
+    acceso = verificar_acceso_admin()
 
-     if acceso is not None:
+    if acceso is not None:
          return acceso
 
     fecha = request.args.get("fecha")
