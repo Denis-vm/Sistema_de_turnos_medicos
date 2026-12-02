@@ -1,146 +1,110 @@
 
-from backend.db import get_connection
+from backend.db import ejecutar_consulta
 
 
-# OBTENER TODOS LOS CONSULTORIOS
-def obtener_todos_los_consultorios():
-    conexion = get_connection()
-    cursor = conexion.cursor(dictionary=True)
+def obtener_todos() -> list[dict]:
+    query = """
+        SELECT id, numero, piso
+        FROM consultorios
+        ORDER BY numero ASC
+    """
 
-    try:
-        query = """
-            SELECT id, numero, piso
-            FROM consultorios
-            ORDER BY numero ASC
-        """
-        cursor.execute(query)
-        return cursor.fetchall()
-    finally:
-        cursor.close()
-        conexion.close()
+    resultado = ejecutar_consulta(query)
+
+    return resultado if resultado is not None else []
 
 
-# OBTENER CONSULTORIO POR ID
-def obtener_consultorio_por_id(id_consultorio):
-    conexion = get_connection()
-    cursor = conexion.cursor(dictionary=True)
+def obtener_por_id(id_consultorio: int) -> dict:
+    query = """
+        SELECT id, numero, piso
+        FROM consultorios
+        WHERE id = %s
+    """
 
-    try:
-        query = """
-            SELECT id, numero, piso
-            FROM consultorios
-            WHERE id = %s
-        """
-        cursor.execute(query, (id_consultorio,))
-        return cursor.fetchone()
-    finally:
-        cursor.close()
-        conexion.close()
+    resultado = ejecutar_consulta(query, (id_consultorio,))
+
+    return resultado[0] if resultado else None
 
 
-# CREAR CONSULTORIO
-def crear_consultorio(numero, piso):
-    conexion = get_connection()
-    cursor = conexion.cursor()
+def obtener_por_numero(numero: int) -> dict:
+    query = """
+        SELECT id, numero, piso
+        FROM consultorios
+        WHERE numero = %s
+    """
 
-    try:
-        query = """
-            INSERT INTO consultorios (numero, piso)
-            VALUES (%s, %s)
-        """
-        cursor.execute(query, (numero, piso))
-        conexion.commit()
-        return cursor.lastrowid
-    except Exception:
-        conexion.rollback()
-        raise
-    finally:
-        cursor.close()
-        conexion.close()
+    resultado = ejecutar_consulta(query, (numero,))
+
+    return resultado[0] if resultado else None
 
 
-# MODIFICAR CONSULTORIO
-def modificar_consultorio(id_consultorio, numero, piso):
-    conexion = get_connection()
-    cursor = conexion.cursor()
+def crear(numero: int, piso: int) -> int | None:
+    query = """
+        INSERT INTO consultorios (numero, piso)
+        VALUES (%s, %s)
+    """
 
-    try:
-        query = """
-            UPDATE consultorios
-            SET numero = %s, piso = %s
-            WHERE id = %s
-        """
-        cursor.execute(query, (numero, piso, id_consultorio))
-
-        if cursor.rowcount == 0:
-            cursor.execute(
-                "SELECT id FROM consultorios WHERE id = %s",
-                (id_consultorio,)
-            )
-            if cursor.fetchone() is None:
-                raise ValueError("El consultorio no existe.")
-
-        conexion.commit()
-        return True
-    except Exception:
-        conexion.rollback()
-        raise
-    finally:
-        cursor.close()
-        conexion.close()
+    return ejecutar_consulta(
+        query,
+        (numero, piso),
+        modificar=True
+    )
 
 
-# ELIMINAR CONSULTORIO
-def eliminar_consultorio(id_consultorio):
-    conexion = get_connection()
-    cursor = conexion.cursor()
+def contar_turnos_asociados(id_consultorio: int) -> int:
+    query = """
+        SELECT COUNT(*) AS total
+        FROM turnos
+        WHERE id_consultorio = %s
+    """
 
-    try:
-        cursor.execute(
-            """
-            SELECT COUNT(*)
-            FROM turnos
-            WHERE id_consultorio = %s
-            """,
-            (id_consultorio,)
-        )
-        cantidad_turnos = cursor.fetchone()[0]
+    resultado = ejecutar_consulta(
+        query,
+        (id_consultorio,),
+        obtener_uno=True
+    )
 
-        if cantidad_turnos > 0:
-            raise ValueError(
-                "No se puede eliminar el consultorio "
-                "porque tiene turnos asociados."
-            )
+    return resultado["total"] if resultado else 0
 
-        cursor.execute(
-            """
-            SELECT COUNT(*)
-            FROM agenda
-            WHERE id_consultorio = %s
-            """,
-            (id_consultorio,)
-        )
-        cantidad_agendas = cursor.fetchone()[0]
 
-        if cantidad_agendas > 0:
-            raise ValueError(
-                "No se puede eliminar el consultorio "
-                "porque tiene agendas asociadas."
-            )
+def contar_agendas_asociadas(id_consultorio: int) -> int:
+    query = """
+        SELECT COUNT(*) AS total
+        FROM agendas
+        WHERE id_consultorio = %s
+    """
 
-        cursor.execute(
-            "DELETE FROM consultorios WHERE id = %s",
-            (id_consultorio,)
-        )
+    resultado = ejecutar_consulta(
+        query,
+        (id_consultorio,),
+        obtener_uno=True
+    )
 
-        if cursor.rowcount == 0:
-            raise ValueError("El consultorio no existe.")
+    return resultado["total"] if resultado else 0
 
-        conexion.commit()
-        return True
-    except Exception:
-        conexion.rollback()
-        raise
-    finally:
-        cursor.close()
-        conexion.close()
+
+def eliminar(id_consultorio: int) -> int | None:
+    query = """
+        DELETE FROM consultorios
+        WHERE id = %s
+    """
+
+    return ejecutar_consulta(
+        query,
+        (id_consultorio,),
+        modificar=True
+    )
+
+
+def actualizar(id_consultorio: int, numero: int, piso: int) -> int | None:
+    query = """
+        UPDATE consultorios
+        SET numero = %s, piso = %s
+        WHERE id = %s
+    """
+
+    return ejecutar_consulta(
+        query,
+        (numero, piso, id_consultorio),
+        modificar=True
+    )
