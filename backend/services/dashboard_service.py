@@ -59,9 +59,7 @@ def obtener_datos_dashboard(fecha_dt=None):
     # Obtener datos desde los repositorios existentes.
     agendas = agenda_repository.listar_agendas()
     medicos = medicos_repository.listar_medicos()
-    consultorios = (
-        consultorios_repository.obtener_todos_los_consultorios()
-    )
+    consultorios = consultorios_repository.obtener_todos()
     especialidades = especialidades_repository.obtener_todas()
 
     # Esta función también actualiza los estados automáticos.
@@ -181,6 +179,8 @@ def obtener_datos_dashboard(fecha_dt=None):
                     turno_encontrado = None
 
                     for turno in turnos_hoy:
+                        if turno["estado"] == "cancelado":
+                            continue
 
                         if (
                             turno["id_medico"] != id_medico
@@ -314,7 +314,7 @@ def obtener_datos_dashboard(fecha_dt=None):
             "filas": filas,
             "conteo": conteo,
             "ocupacion": ocupacion,
-            "ahora": hoy.hour
+            "ahora": datetime.now().hour if hoy.date() == datetime.now().date() else None
         },
         "consultorios": consultorios_dashboard
     }

@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, current_app
 
 from backend.validators.permisos import requiere_personal_autorizado
 from backend.validators.dashboard_validator import validar_parametros_dashboard
@@ -23,6 +23,7 @@ def obtener_dashboard():
         return jsonify(datos), 200
 
     except Exception:
+        current_app.logger.exception("Error en el dashboard")
         return jsonify({
             "error": "No se pudieron obtener los datos del dashboard"
         }), 500
