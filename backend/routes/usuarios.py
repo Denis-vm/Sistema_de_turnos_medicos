@@ -2,7 +2,7 @@
 from flask import Blueprint, jsonify, request
 from backend.services.usuarios_service import listar_usuarios, obtener_usuario_por_id, crear_usuario, existe_email, modificar_usuario
 from backend.services.autenticacion_service import verificar_token
-from backend.validators.permisos import requiere_personal_autorizado
+from backend.validators.permisos import requiere_personal_autorizado, requiere_administrador
 
 usuarios_bp = Blueprint("usuarios", __name__)
 
@@ -36,7 +36,7 @@ def obtener_usuario(id_usuario):
 
 # POST /usuarios
 @usuarios_bp.route("", methods=["POST"])
-@requiere_personal_autorizado
+@requiere_administrador
 def registrar_usuario():
 
     datos = request.get_json(silent=True)
@@ -65,7 +65,7 @@ def registrar_usuario():
 
 # PATCH /usuarios/{id}
 @usuarios_bp.route("/<int:id_usuario>", methods=["PATCH"])
-@requiere_personal_autorizado
+@requiere_administrador
 def actualizar_usuario(id_usuario):
 
     datos = request.get_json(silent=True)
