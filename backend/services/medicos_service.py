@@ -126,6 +126,9 @@ def crear_medico(datos):
         telefono
     )
 
+    if id_nuevo is None:
+        return None, "No se pudo registrar el médico"
+
     return id_nuevo, None
 
 
