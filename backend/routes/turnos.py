@@ -1,5 +1,4 @@
-from flask import Blueprint, jsonify, request
-import traceback
+from flask import Blueprint, jsonify, request, current_app
 from backend.services.turnos_service import (
     obtener_todos_los_turnos,
     obtener_turnos_por_medico,
@@ -34,10 +33,11 @@ def get_turnos():
         turnos = obtener_todos_los_turnos()
         return jsonify(turnos), 200
 
-    except Exception as e:
+    except Exception:
+        current_app.logger.exception("Error al obtener los turnos")
+
         return jsonify({
-            'error': 'Error al obtener los turnos',
-            'detalle': str(e)
+            'error': 'Error al obtener los turnos'
         }), 500
 
 # OBTENER LOS TURNOS DE UN MÉDICO
@@ -49,10 +49,11 @@ def get_turnos_por_medico(id_medico):
         turnos = obtener_turnos_por_medico(id_medico)
         return jsonify(turnos), 200
 
-    except Exception as e:
+    except Exception:
+        current_app.logger.exception("Error al obtener los turnos del médico")
+
         return jsonify({
-            'error': 'Error al obtener los turnos del médico',
-            'detalle': str(e)
+            'error': 'Error al obtener los turnos del médico'
         }), 500
 
 # OBTENER UN TURNO POR ID
@@ -70,10 +71,11 @@ def get_turno(id_turno):
 
         return jsonify(turno), 200
 
-    except Exception as e:
+    except Exception:
+        current_app.logger.exception("Error al obtener el turno")
+
         return jsonify({
-            'error': 'Error al obtener el turno',
-            'detalle': str(e)
+            'error': 'Error al obtener el turno'
         }), 500
 
 
@@ -106,8 +108,10 @@ def post_turno():
             correo_enviado = True
             mensaje_correo = 'Correo de confirmación enviado correctamente.'
 
-        except Exception as error:
-            print(f'Error al enviar el correo: {error}')
+        except Exception:
+            current_app.logger.exception(
+                "Error al enviar el correo de confirmación del turno"
+            )
 
             correo_enviado = False
             mensaje_correo = (
@@ -127,20 +131,15 @@ def post_turno():
         }), 201
 
     except ValueError as e:
-        print(f"ERROR DE VALIDACION AL CREAR TURNO: {e}")
-        traceback.print_exc()
-
         return jsonify({
             'error': str(e)
         }), 400
 
-    except Exception as e:
-        print(f'Error al crear el turno: {e}')
-        traceback.print_exc()
+    except Exception:
+        current_app.logger.exception("Error al crear el turno")
 
         return jsonify({
-            'error': 'Error interno al crear el turno',
-            'detalle': str(e)
+            'error': 'Error interno al crear el turno'
         }), 500
 
 
@@ -161,10 +160,11 @@ def delete_turno(id_turno):
             'error': str(e)
         }), 404
 
-    except Exception as e:
+    except Exception:
+        current_app.logger.exception("Error al cancelar el turno")
+
         return jsonify({
-            'error': 'Error al cancelar el turno',
-            'detalle': str(e)
+            'error': 'Error al cancelar el turno'
         }), 500
 
 
@@ -202,10 +202,11 @@ def patch_estado_turno(id_turno):
             'error': str(e)
         }), 404
 
-    except Exception as e:
+    except Exception:
+        current_app.logger.exception("Error al actualizar el estado del turno")
+
         return jsonify({
-            'error': 'Error al actualizar el estado',
-            'detalle': str(e)
+            'error': 'Error al actualizar el estado'
         }), 500
 
 
@@ -244,18 +245,19 @@ def post_checkin(id_turno):
             'error': str(e)
         }), 400
 
-    except Exception as e:
+    except Exception:
+        current_app.logger.exception("Error al realizar el check-in")
+
         return jsonify({
-            'error': 'Error al realizar el check-in',
-            'detalle': str(e)
+            'error': 'Error al realizar el check-in'
         }), 500
 
 @turnos_bp.route('/gestionar', methods=['POST'])
 def gestionar_turno_publico():
     try:
-        data = request.get_json()
+        data = request.get_json(silent=True)
 
-        if not data:
+        if not isinstance(data, dict) or not data:
             return jsonify({
                 'error': 'Se deben enviar los datos en formato JSON.'
             }), 400
@@ -282,7 +284,8 @@ def gestionar_turno_publico():
         }), 400
 
     except Exception:
-        traceback.print_exc()
+        current_app.logger.exception("Error al gestionar el turno público")
+
         return jsonify({
             'error': 'Ocurrió un error al gestionar el turno.'
         }), 500
@@ -318,7 +321,7 @@ def post_checkin_qr():
         }), 400
 
     except Exception:
-        traceback.print_exc()
+        current_app.logger.exception("Error al registrar la llegada por QR")
 
         return jsonify({
             'error': 'Error al registrar la llegada.'
