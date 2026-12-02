@@ -60,7 +60,7 @@ def obtener_datos_dashboard(fecha_dt=None):
     agendas = agenda_repository.listar_agendas()
     medicos = medicos_repository.listar_medicos()
     consultorios = (
-        consultorios_repository.obtener_todos_los_consultorios()
+        consultorios_repository.obtener_todos()
     )
     especialidades = especialidades_repository.obtener_todas()
 
