@@ -8,6 +8,8 @@ from backend.services.coberturas import (
     dar_de_baja_cobertura
 )
 
+from backend.validators.permisos import requiere_personal_autorizado
+
 coberturas_bp = Blueprint("coberturas", __name__)
 
 
@@ -32,7 +34,9 @@ def get_cobertura(id):
 
 
 @coberturas_bp.route("/", methods=["POST"])
+@requiere_personal_autorizado
 def post_cobertura():
+
     datos = request.get_json(silent=True)
 
     resultado, codigo = registrar_cobertura(datos)
@@ -41,7 +45,9 @@ def post_cobertura():
 
 
 @coberturas_bp.route("/<int:id>", methods=["PATCH"])
+@requiere_personal_autorizado
 def patch_cobertura(id):
+
     datos = request.get_json(silent=True)
 
     resultado, codigo = modificar_cobertura(id, datos)
@@ -50,7 +56,9 @@ def patch_cobertura(id):
 
 
 @coberturas_bp.route("/<int:id>", methods=["DELETE"])
+@requiere_personal_autorizado
 def delete_cobertura(id):
+
     resultado, codigo = dar_de_baja_cobertura(id)
 
     return jsonify(resultado), codigo

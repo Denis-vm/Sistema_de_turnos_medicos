@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, current_app
 
 from backend.services.consultorios_service import (
     obtener_todos_los_consultorios,
@@ -13,28 +13,28 @@ from backend.validators.consultorios_validator import (
     validar_modificar_consultorio
 )
 
+from backend.validators.permisos import requiere_personal_autorizado
+
 consultorios_bp = Blueprint('consultorios', __name__)
 
 
 # GET-OBTENER TODOS
-@consultorios_bp.route('/consultorios', methods=['GET'])
+@consultorios_bp.route('', methods=['GET'])
 def get_consultorios():
     try:
         consultorios = obtener_todos_los_consultorios()
         return jsonify(consultorios), 200
 
-    except Exception as e:
+    except Exception:
+        current_app.logger.exception("Error al obtener consultorios")
+
         return jsonify({
-            'error': 'Error al obtener consultorios',
-            'detalle': str(e)
+            'error': 'Error al obtener consultorios'
         }), 500
 
 
 # GET-OBTENER POR ID
-@consultorios_bp.route(
-    '/consultorios/<int:id_consultorio>',
-    methods=['GET']
-)
+@consultorios_bp.route('/<int:id_consultorio>',methods=['GET'])
 def get_consultorio(id_consultorio):
     try:
         consultorio = obtener_consultorio_por_id(id_consultorio)
@@ -46,16 +46,19 @@ def get_consultorio(id_consultorio):
 
         return jsonify(consultorio), 200
 
-    except Exception as e:
+    except Exception:
+        current_app.logger.exception("Error al obtener consultorio")
+
         return jsonify({
-            'error': 'Error al obtener consultorio',
-            'detalle': str(e)
+            'error': 'Error al obtener consultorio'
         }), 500
 
 
 # POST-CREAR CONSULTORIO
-@consultorios_bp.route('/consultorios', methods=['POST'])
+@consultorios_bp.route('', methods=['POST'])
+@requiere_personal_autorizado
 def post_consultorio():
+
     data = request.get_json(silent=True)
 
     es_valido, error_msg = validar_nuevo_consultorio(data)
@@ -74,19 +77,22 @@ def post_consultorio():
             'id': nuevo_id
         }), 201
 
-    except Exception as e:
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 409
+
+    except Exception:
+        current_app.logger.exception("Error al crear consultorio")
+
         return jsonify({
-            'error': 'Error al crear consultorio',
-            'detalle': str(e)
+            'error': 'Error al crear consultorio'
         }), 500
 
 
 # PUT-MODIFICAR CONSULTORIO
-@consultorios_bp.route(
-    '/consultorios/<int:id_consultorio>',
-    methods=['PUT']
-)
+@consultorios_bp.route('/<int:id_consultorio>',methods=['PUT'])
+@requiere_personal_autorizado
 def put_consultorio(id_consultorio):
+
     data = request.get_json(silent=True)
 
     es_valido, error_msg = validar_modificar_consultorio(data)
@@ -105,22 +111,25 @@ def put_consultorio(id_consultorio):
             'mensaje': 'Consultorio modificado correctamente'
         }), 200
 
-    except ValueError as e:
-        return jsonify({'error': str(e)}), 404
+    except LookupError as e:
+        return jsonify({"error": str(e)}), 404
 
-    except Exception as e:
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 409
+
+    except Exception:
+        current_app.logger.exception("Error al modificar consultorio")
+
         return jsonify({
-            'error': 'Error al modificar consultorio',
-            'detalle': str(e)
+            'error': 'Error al modificar consultorio'
         }), 500
 
 
 # DELETE-ELIMINAR CONSULTORIO
-@consultorios_bp.route(
-    '/consultorios/<int:id_consultorio>',
-    methods=['DELETE']
-)
+@consultorios_bp.route('/<int:id_consultorio>',methods=['DELETE'])
+@requiere_personal_autorizado
 def delete_consultorio(id_consultorio):
+
     try:
         eliminar_consultorio(id_consultorio)
 
@@ -128,13 +137,15 @@ def delete_consultorio(id_consultorio):
             'mensaje': 'Consultorio eliminado correctamente'
         }), 200
 
-    except ValueError as e:
-        mensaje = str(e)
-        codigo = 404 if mensaje == "El consultorio no existe." else 409
-        return jsonify({'error': mensaje}), codigo
+    except LookupError as e:
+        return jsonify({"error": str(e)}), 404
 
-    except Exception as e:
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 409
+
+    except Exception:
+        current_app.logger.exception("Error al eliminar consultorio")
+
         return jsonify({
-            'error': 'Error al eliminar consultorio',
-            'detalle': str(e)
+            'error': 'Error al eliminar consultorio'
         }), 500

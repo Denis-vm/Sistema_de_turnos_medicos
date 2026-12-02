@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+
+{% block title %}Configurar agenda médica{% endblock %}
+
+{% block content %}
+
+<div class="container py-4" style="max-width: 900px;">
+
+    <p class="text-muted">
+        Administración / Añadir médico / Configurar agenda
+    </p>
+
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4">
+
+            <h3 class="mb-3">Configurar agenda del médico</h3>
+
+            <p class="text-muted">
+                Médico registrado con ID: {{ id_medico }}
+            </p>
+
+            {% if mensaje %}
+            <div class="alert alert-success">
+                {{ mensaje }}
+            </div>
+            {% endif %}
+
+            {% if error %}
+            <div class="alert alert-danger">
+                {{ error }}
+            </div>
+            {% endif %}
+
+            <form method="POST">
+
+                <!-- CONSULTORIO -->
+                <div class="mb-4">
+                    <label class="form-label">
+                        Consultorio asignado *
+                    </label>
+
+                    <select name="id_consultorio"
+                            class="form-select" required>
+
+                        <option value="">Seleccionar consultorio...</option>
+
+                        {% for consultorio in consultorios %}
+                        <option value="{{ consultorio.id }}"
+                            {% if request.form.get("id_consultorio") ==
+                                  consultorio.id|string %}
+                                selected
+                            {% endif %}>
+                            Consultorio {{ consultorio.numero }}
+                            - Piso {{ consultorio.piso }}
+                        </option>
+                        {% endfor %}
+
+                    </select>
+
+                    {% if not consultorios %}
+                    <p class="text-danger mt-2">
+                        No hay consultorios disponibles.
+                    </p>
+                    {% endif %}
+                </div>
+
+                <!-- DIAS DE ATENCION -->
+                <div class="mb-4">
+
+                    <label class="form-label">
+                        Días de atención *
+                    </label>
+
+                    <p class="text-muted small">
+                        Podés seleccionar varios días.
+                        Todos tendrán el mismo horario.
+                    </p>
+
+                    <div class="row g-3">
+
+                        {% for valor, nombre in dias_opciones %}
+
+                        <div class="col-md-4 col-6">
+
+                            <div class="form-check">
+
+                                <input
+                                    class="form-check-input"
+                                    type="checkbox"
+                                    name="dias"
+                                    value="{{ valor }}"
+                                    id="dia_{{ valor }}"
+                                    {% if valor in seleccionados %}
+                                        checked
+                                    {% endif %}
+                                >
+
+                                <label class="form-check-label"
+                                       for="dia_{{ valor }}">
+                                    {{ nombre }}
+                                </label>
+
+                            </div>
+
+                        </div>
+
+                        {% endfor %}
+
+                    </div>
+                </div>
+
+                <!-- HORARIOS -->
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+
+                        <label class="form-label">
+                            Hora de inicio *
+                        </label>
+
+                        <input
+                            type="time"
+                            name="hora_inicio"
+                            class="form-control"
+                            value="{{ request.form.get('hora_inicio', '') }}"
+                            required
+                        >
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <label class="form-label">
+                            Hora de finalización *
+                        </label>
+
+                        <input
+                            type="time"
+                            name="hora_fin"
+                            class="form-control"
+                            value="{{ request.form.get('hora_fin', '') }}"
+                            required
+                        >
+
+                    </div>
+
+                </div>
+
+                <!-- DURACION -->
+                <div class="alert alert-info mt-4">
+
+                    Duración de cada turno:
+                    <strong>30 minutos</strong>.
+
+                </div>
+
+                <!-- GUARDAR -->
+                <div class="text-center mt-4">
+
+                    <button
+                        type="submit"
+                        class="btn btn-success rounded-pill px-5"
+                        {% if not consultorios %}disabled{% endif %}
+                    >
+                        Guardar agenda
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

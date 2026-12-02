@@ -20,23 +20,70 @@
         {% block nav %}
 
         <nav class="navbar navbar-expand-lg   text-center mb-5   navbar-dark bg-primary">
-            <div class="container justify-content-center">
-                <ul class="nav nav-pills text-white   ">
-                    <li class="nav-item  ">
-                        <a class="btn btn-link text-white text-decoration-none " href="{{ url_for('index') }}">INICIO</a>
-                        
-                    </li> 
-                    
-                    <li class="nav-item">
-                        <a class="btn btn-link text-white text-decoration-none" href="{{ url_for('especialidades') }}">ESPECIALIDADES</a>
-                    </li>
+            <div class="container fluid px-4">
+                <a class="navbar-brand" href="{{ url_for('index') }}">
+                    <img
+                        src="{{ url_for('static', filename='img/logo.png') }}"
+                        alt="Centro Médico Salud Integral"
+                        height="40"
+                        class="d-inline-block align-text-top"
+                    >
+                </a>
 
- 
-                </ul>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCentroMedico" aria-controls="navbarCentroMedico" aria-expanded="false" aria-label="Mostrar menú">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
 
+                <div class="collapse navbar-collapse" id="navbarCentroMedico">
+                    <ul class="navbar-nav ms-auto align-items-lg-center gap-2">
+                        <li class="nav-item  ">
+                            <a class="btn btn-link text-white text-decoration-none " href="{{ url_for('index') }}">INICIO</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="btn btn-link text-white text-decoration-none" href="{{ url_for('especialidades') }}">ESPECIALIDADES</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="btn btn-link text-white text-decoration-none" href="{{ url_for('solicitar_turno') }}">SOLICITAR TURNO</a>
+                        </li>
+
+                        {% if session.get('access_token') %}
+
+                            <li class="nav-item">
+                                <a class="btn btn-link text-white text-decoration-none"
+                                href="{{ url_for('main_admin') }}">
+                                    PANEL DE ADMINISTRACIÓN
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a class="btn btn-link text-white text-decoration-none"
+                                href="{{ url_for('alta_medico') }}">
+                                    ALTA DE MÉDICO
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a class="btn btn-link text-white text-decoration-none"
+                                href="{{ url_for('recepcion_checkin') }}">
+                                    REGISTRAR LLEGADA
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <form method="POST" action="{{ url_for('logout') }}">
+                                    <button type="submit"
+                                            class="btn btn-link text-white text-decoration-none">
+                                        CERRAR SESIÓN
+                                    </button>
+                                </form>
+                            </li>
+
+                        {% endif %}
+
+                    </ul>
+                </div>
             </div>
         </nav>
-
         {% endblock %}
 
         {% block content %} {% endblock %}

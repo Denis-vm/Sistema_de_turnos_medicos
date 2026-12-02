@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Administracion · Salud Integral{% endblock %}
+<!--{% block nav %}{% endblock %}-->
+
+{% block content %}
+<link rel="stylesheet" href=" {{ url_for('static', filename='css/admin.css') }}">
+<div class="admin-page" data-agenda>
+    <!-- Navegación administrativa -->
+    <nav class="admin-toolbar" aria-label="Navegación administrativa">
+
+        <a href="{{ url_for('main_admin') }}">
+            Inicio
+        </a>
+
+        <a href="{{ url_for('listar_medicos_frontend') }}">
+            Médicos
+        </a>
+
+        <a href="#agenda-general">
+            Agenda general
+        </a>
+
+        <a href="{{ url_for('alta_medico') }}">
+            Añadir médico
+        </a>
+
+        <a href="{{ url_for('recepcion_checkin') }}">
+            Check-in de pacientes
+        </a>
+
+        <form action="{{ url_for('logout') }}" method="POST">
+            <button type="submit">Cerrar sesión</button>
+        </form>
+
+    </nav>
+    <header class="admin-title">
+        <div>
+            <p>Panel administrativo</p>
+            <h1>Resumen de Turnos</h1>
+            <p class="admin-title__date">{{ fecha_larga }}</p>
+        </div>
+
+        <form action="{{ url_for('main_admin') }}" method="GET">
+            <label for="fecha">Consultar agenda:</label>
+            <input
+                type="date"
+                id="fecha"
+                name="fecha"
+                value="{{ fecha_seleccionada }}"
+                required
+            >
+            <button type="submit">Ver fecha</button>
+        </form>
+    </header>
+
+    {# ---- KPIs ----#}
+    <div class="kpis">
+        {% for clave, etiqueta in estados.items() %}
+        <button class="kpi kpi--{{ clave }}" aria-pressed="false" data-filter-estado="{{ clave }}">
+            <span class="kpi__label">{{ etiqueta }}</span>
+            <span class="kpi__value">{{ agenda.conteo[clave] }}</span>
+        </button>
+        {% endfor %}
+    </div>
+    <div class="occupancy">
+        <div class="occupancy__top"><span>Ocupación del día</span><strong>{{ agenda.ocupacion }}%</strong></div>
+        <div class="occupancy__bar"><span style="width: {{agenda.ocupacion}}%"></span></div>
+    </div>
+
+    {# ---- Agenda General ---- #}
+    <section id="agenda-general">
+            <div class="section-bar">
+                <h2>Agenda General</h2>
+                <div class="seg">
+                    <button class="seg__btn is-on" data-filter-turno="todos">Todos</button>
+                    <button class="seg__btn" data-filter-turno="manana">Mañana</button>
+                    <button class="seg__btn" data-filter-turno="tarde">Tarde</button>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table class="agenda">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="sticky-1">Doctor</th>
+                            <th scope="col" class="sticky-2">Cons.</th>
+                            {% for h in horas %}
+                                <th scope="col" class="{{ 'is-now' if h == agenda.ahora }}">
+                                    {{ h }} hs
+                               </th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for f in agenda.filas %}
+                        <tr data-turno="{{ f.turno }}">
+                            <th scope="row" class="sticky-1">
+                                <strong>{{ f.nombre }}</strong>
+                                <small>{{ f.especialidad }}</small>
+                            </th>
+                            <td class="sticky-2 num">{{ f.consultorio }}</td>
+                            {% for c in f.celdas %}
+                            <td class="{{ 'is-now' if loop.index0 + horas[0] == agenda.ahora }}">
+                                {% for t in c.turnos %}
+                                    <span
+                                        class="pill pill--{{ t.estado }}"
+                                        data-estado="{{ t.estado }}"
+                                    >
+                                        {{ t.label }}
+                                    </span>
+                                {% endfor %}
+                            </td>
+                            {% endfor %}
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="{{ horas|length + 2 }}" class="empty-cell">No hay médicos atendiendo hoy.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+    </section>
+
+    {# ---- Consultorios ---- #}
+    <section>
+        <h2>Consultorios Asignados</h2>
+        <div class="cons-grid">
+            {% for c in consultorios %}
+            <article class="cons-card">
+                <header><span class="cons-card__n">{{ c.numero }}</span><h3>{{ c.especialidad }}</h3></header>
+                <ul>
+                    {% for m in c.medicos %}<li><strong>{{ m.nombre }}</strong><span>{{ m.rango }}</span></li>
+                    {% else %}<li>Sin médicos asignados</li>{% endfor %}
+                </ul>
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+
+<script src="{{ url_for('static', filename='js/admin.js')}}"></script>
+{% endblock %}
