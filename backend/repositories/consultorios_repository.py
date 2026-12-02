@@ -70,7 +70,7 @@ def contar_turnos_asociados(id_consultorio: int) -> int:
 def contar_agendas_asociadas(id_consultorio: int) -> int:
     query = """
         SELECT COUNT(*) AS total
-        FROM agendas
+        FROM agenda
         WHERE id_consultorio = %s
     """
 
