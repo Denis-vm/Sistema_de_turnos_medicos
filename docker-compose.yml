@@ -8,6 +8,7 @@ services:
       MYSQL_DATABASE: ${DB_NAME}
       MYSQL_USER: ${DB_USER}
       MYSQL_PASSWORD: ${DB_PASSWORD}
+      TZ: America/Argentina/Buenos_Aires
     ports:
      - "3306:3306"
     volumes:
@@ -31,6 +32,8 @@ services:
       - "5001:5001"
     env_file:
       - .env
+    environment:
+      TZ: America/Argentina/Buenos_Aires
     depends_on:
       db:
         condition: service_healthy
@@ -46,6 +49,7 @@ services:
     env_file:
       - .env
     environment:
+      TZ: America/Argentina/Buenos_Aires
       API_URL: http://backend:5001
     depends_on:
       - backend
