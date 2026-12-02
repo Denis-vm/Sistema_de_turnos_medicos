@@ -1,6 +1,7 @@
 SET NAMES utf8mb4;
 USE centro_medico;
 
+-- Datos de especialidades
 INSERT INTO especialidades (nombre, descripcion) VALUES
 ('Clinica Medica', 'Atencion primaria y diagnostico general de adultos'),
 ('Cardiologia', 'Diagnostico y tratamiento de enfermedades del corazon y sistema circulatorio'),
@@ -11,40 +12,35 @@ INSERT INTO especialidades (nombre, descripcion) VALUES
 ('Dermatologia', 'Cuidado, prevencion y tratamiento de afecciones de la piel'),
 ('Oftalmologia', 'Cuidado de la salud visual y enfermedades oculares');
 
--- Datos coberturas
+-- Datos de coberturas
 INSERT INTO coberturas (nombre, descripcion, activa, aceptada_por_clinica) VALUES
 ('OSDE', 'Cobertura médica OSDE', 1, 1),
 ('Galeno', 'Cobertura médica Galeno', 1, 1),
 ('Swiss Medical', 'Cobertura médica Swiss Medical', 1, 1),
 ('Particular', 'Atención sin cobertura médica', 1, 1);
 
--- Datos consultorios
-INSERT INTO consultorios (numero, piso) VALUES
-(1, 'Planta baja'),
-(2, 'Primer piso'),
-(3, 'Primer piso'),
-(4, 'Segundo piso');
+-- Consultorios iniciales
 
 INSERT INTO consultorios (numero, piso)
 SELECT * FROM (
-    SELECT '1' AS numero, 'Planta baja' AS piso
-    UNION ALL SELECT '2', 'Primer piso'
-    UNION ALL SELECT '3', 'Primer piso'
-    UNION ALL SELECT '4', 'Segundo piso'
+    SELECT 1 AS numero, 0 AS piso
+    UNION ALL SELECT 2, 1
+    UNION ALL SELECT 3, 1
+    UNION ALL SELECT 4, 2
 ) AS tmp
 WHERE NOT EXISTS (SELECT 1 FROM consultorios LIMIT 1);
 
 -- Consultorios adicionales para las pruebas.
 INSERT INTO consultorios (numero, piso)
-SELECT '5', 'Segundo piso'
+SELECT 5, 2
 WHERE NOT EXISTS (
-    SELECT 1 FROM consultorios WHERE numero = '5'
+    SELECT 1 FROM consultorios WHERE numero = 5
 );
 
 INSERT INTO consultorios (numero, piso)
-SELECT '6', 'Tercer piso'
+SELECT 6, 3
 WHERE NOT EXISTS (
-    SELECT 1 FROM consultorios WHERE numero = '6'
+    SELECT 1 FROM consultorios WHERE numero = 6
 );
 
 INSERT INTO medicos (matricula, nombre, apellido, dni, fecha_nacimiento, email, telefono, activo, id_especialidades) VALUES
