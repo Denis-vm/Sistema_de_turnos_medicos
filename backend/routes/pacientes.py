@@ -50,6 +50,7 @@ def obtener_paciente_por_dni(dni):
     return jsonify(paciente), 200
 
 @pacientes_bp.route("/", methods=["POST"])
+@requiere_personal_autorizado
 def agregar_paciente():
 
     datos = request.get_json(silent=True)
