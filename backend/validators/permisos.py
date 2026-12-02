@@ -30,3 +30,22 @@ def requiere_personal_autorizado(funcion):
         return funcion(*args, **kwargs)
 
     return wrapper
+
+def requiere_administrador(fuction):
+    @wraps(function)
+    def wrapper(*args, **kwargs):
+        usuario, error, tipo_error = validar_acceso(
+            request.headers.get("Authorization", "")
+        )
+
+        if error is not None:
+            if tipo_error == "configuracion":
+                return jsonify({"error": "Error de autenticación"}), 500
+
+            return jsonify({"error": "Token invalido."}), 401
+
+        if usuario.get("rol") != "administrador":
+            return jsonify({"error": "No autorizado."}), 403
+
+        return fuction(*args, **kwargs)
+    return wrapper
