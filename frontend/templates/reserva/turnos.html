@@ -98,6 +98,11 @@
     {% elif etapa == 2 %}
 
         <section>
+            {% if error %}
+                <div class="alert alert-danger" role="alert">
+                    {{ error }}
+                </div>
+            {% endif %}
             <h3 class="fw-bold mb-4">
                 2. Completá tus datos personales
             </h3>
@@ -335,6 +340,11 @@
     {% elif etapa == 3 %}
 
         <section>
+            {% if error %}
+                <div class="alert alert-danger" role="alert">
+                    {{ error }}
+                </div>
+            {% endif %}
             <h3 class="fw-bold mb-4">
                 3. Seleccioná un médico
             </h3>
@@ -428,7 +438,11 @@
     <!-- ===================================== -->
 
     {% elif etapa == 4 %}
-
+        {% if error %}
+            <div class="alert alert-danger" role="alert">
+                {{ error }}
+            </div>
+        {% endif %}
         <h3 class="fw-bold mb-4">
             4. Elegí un día y horario disponible
         </h3>

@@ -3,11 +3,12 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from dotenv import load_dotenv
 
-# URL BASE DE LA API REST DEL BACKEND
-RUTA_ENV = Path(__file__).resolve().parent.parent / '.env'
+# Cargar la configuración del proyecto.
+RUTA_ENV = Path(__file__).resolve().parent.parent / ".env"
 load_dotenv(RUTA_ENV)
 
-API_URL = os.getenv('API_URL')
+# URL BASE DE LA API REST DEL BACKEND
+API_URL = os.getenv("API_URL", "http://localhost:5001")
 
 # --------------------------------------------------
 # ESPECIALIDADES
@@ -96,7 +97,7 @@ def obtener_medicos(id_especialidad, id_cobertura=None, particular=False):
 
     except requests.RequestException as error:
         print(f'Error al consultar médicos: {error}')
-        return []
+        return None
 
 
 # --------------------------------------------------
@@ -139,7 +140,7 @@ def obtener_agenda_disponible(id_medico):
 
     except requests.RequestException as error:
         print(f'Error al consultar agenda disponible: {error}')
-        return []
+        return None
 
 
 # --------------------------------------------------

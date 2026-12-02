@@ -7,7 +7,7 @@ El objetivo del proyecto es facilitar la administracion de un centro medico medi
 ##  Tecnologias utilizadas
 
 ### Backend
-- Python 
+- Python
 - Flask
 - Flask Blueprints
 - API REST
@@ -16,7 +16,7 @@ El objetivo del proyecto es facilitar la administracion de un centro medico medi
 - PyJWT
 
 ### Frontend
-- Python 
+- Python
 - Flask
 - HTML5
 - CSS3
@@ -25,7 +25,7 @@ El objetivo del proyecto es facilitar la administracion de un centro medico medi
 - QR Code
 
 ### Base de datos e infraestructura
-- MySQL 
+- MySQL
 - Docker
 - Docker Compose
 
@@ -467,7 +467,7 @@ Se ponen en practica conceptos de:
 - Control de versiones con Git y GitHub.
 - Contenedorizacion y despliegue con Docker.
 
-  
+
 ---
 
 **Repositorio:** [Sistema de Turnos Medicos](https://github.com/Denis-vm/Sistema_de_turnos_medicos)

@@ -1,4 +1,6 @@
+
 from backend.db import ejecutar_consulta
+
 
 def obtener_todos() -> list[dict]:
     query = """
@@ -11,6 +13,7 @@ def obtener_todos() -> list[dict]:
 
     return resultado if resultado is not None else []
 
+
 def obtener_por_id(id_consultorio: int) -> dict:
     query = """
         SELECT id, numero, piso
@@ -19,12 +22,13 @@ def obtener_por_id(id_consultorio: int) -> dict:
     """
 
     resultado = ejecutar_consulta(query, (id_consultorio,))
-    
+
     return resultado[0] if resultado else None
+
 
 def obtener_por_numero(numero: int) -> dict:
     query = """
-        SELECT id, numero, piso 
+        SELECT id, numero, piso
         FROM consultorios
         WHERE numero = %s
     """
@@ -33,13 +37,19 @@ def obtener_por_numero(numero: int) -> dict:
 
     return resultado[0] if resultado else None
 
+
 def crear(numero: int, piso: int) -> int | None:
     query = """
         INSERT INTO consultorios (numero, piso)
         VALUES (%s, %s)
     """
 
-    return ejecutar_consulta(query, (numero, piso), modificar=True)
+    return ejecutar_consulta(
+        query,
+        (numero, piso),
+        modificar=True
+    )
+
 
 def contar_turnos_asociados(id_consultorio: int) -> int:
     query = """
@@ -48,9 +58,14 @@ def contar_turnos_asociados(id_consultorio: int) -> int:
         WHERE id_consultorio = %s
     """
 
-    resultado = ejecutar_consulta(query, (id_consultorio,), obtener_uno=True)
+    resultado = ejecutar_consulta(
+        query,
+        (id_consultorio,),
+        obtener_uno=True
+    )
 
     return resultado["total"] if resultado else 0
+
 
 def contar_agendas_asociadas(id_consultorio: int) -> int:
     query = """
@@ -59,9 +74,14 @@ def contar_agendas_asociadas(id_consultorio: int) -> int:
         WHERE id_consultorio = %s
     """
 
-    resultado = ejecutar_consulta(query, (id_consultorio,), obtener_uno=True)
+    resultado = ejecutar_consulta(
+        query,
+        (id_consultorio,),
+        obtener_uno=True
+    )
 
-    return  resultado["total"] if resultado else 0
+    return resultado["total"] if resultado else 0
+
 
 def eliminar(id_consultorio: int) -> int | None:
     query = """
@@ -69,9 +89,12 @@ def eliminar(id_consultorio: int) -> int | None:
         WHERE id = %s
     """
 
-    resultado = ejecutar_consulta(query, (id_consultorio,), modificar=True)
-    
-    return resultado
+    return ejecutar_consulta(
+        query,
+        (id_consultorio,),
+        modificar=True
+    )
+
 
 def actualizar(id_consultorio: int, numero: int, piso: int) -> int | None:
     query = """
@@ -80,4 +103,8 @@ def actualizar(id_consultorio: int, numero: int, piso: int) -> int | None:
         WHERE id = %s
     """
 
-    return ejecutar_consulta(query, (numero, piso, id_consultorio), modificar=True)
+    return ejecutar_consulta(
+        query,
+        (numero, piso, id_consultorio),
+        modificar=True
+    )
