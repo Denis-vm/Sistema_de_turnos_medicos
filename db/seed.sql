@@ -1,26 +1,27 @@
 SET NAMES utf8mb4;
 USE centro_medico;
 
+-- Consultorios iniciales.
 INSERT INTO consultorios (numero, piso)
 SELECT * FROM (
-    SELECT '1' AS numero, 'Planta baja' AS piso
-    UNION ALL SELECT '2', 'Primer piso'
-    UNION ALL SELECT '3', 'Primer piso'
-    UNION ALL SELECT '4', 'Segundo piso'
+    SELECT 1 AS numero, 0 AS piso
+    UNION ALL SELECT 2, 1
+    UNION ALL SELECT 3, 1
+    UNION ALL SELECT 4, 2
 ) AS tmp
 WHERE NOT EXISTS (SELECT 1 FROM consultorios LIMIT 1);
 
 -- Consultorios adicionales para las pruebas.
 INSERT INTO consultorios (numero, piso)
-SELECT '5', 'Segundo piso'
+SELECT 5, 2
 WHERE NOT EXISTS (
-    SELECT 1 FROM consultorios WHERE numero = '5'
+    SELECT 1 FROM consultorios WHERE numero = 5
 );
 
 INSERT INTO consultorios (numero, piso)
-SELECT '6', 'Tercer piso'
+SELECT 6, 3
 WHERE NOT EXISTS (
-    SELECT 1 FROM consultorios WHERE numero = '6'
+    SELECT 1 FROM consultorios WHERE numero = 6
 );
 
 INSERT INTO medicos (matricula, nombre, apellido, dni, fecha_nacimiento, email, telefono, activo, id_especialidades) VALUES
