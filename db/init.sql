@@ -155,8 +155,8 @@ CREATE TABLE IF NOT EXISTS turnos (
     FOREIGN KEY (id_cobertura)
         REFERENCES coberturas(id),
 
-    UNIQUE (id_medico, fecha_hora),
-    UNIQUE (id_consultorio, fecha_hora),
+    INDEX (id_medico, fecha_hora),
+    INDEX (id_consultorio, fecha_hora),
 
     CHECK (importe IS NULL OR importe >= 0),
 
