@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, current_app
 
 from backend.services.consultorios_service import (
     obtener_todos_los_consultorios,
@@ -25,10 +25,11 @@ def get_consultorios():
         consultorios = obtener_todos_los_consultorios()
         return jsonify(consultorios), 200
 
-    except Exception as e:
+    except Exception:
+        current_app.logger.exception("Error al obtener consultorios")
+
         return jsonify({
-            'error': 'Error al obtener consultorios',
-            'detalle': str(e)
+            'error': 'Error al obtener consultorios'
         }), 500
 
 
@@ -45,10 +46,11 @@ def get_consultorio(id_consultorio):
 
         return jsonify(consultorio), 200
 
-    except Exception as e:
+    except Exception:
+        current_app.logger.exception("Error al obtener consultorio")
+
         return jsonify({
-            'error': 'Error al obtener consultorio',
-            'detalle': str(e)
+            'error': 'Error al obtener consultorio'
         }), 500
 
 
@@ -78,10 +80,11 @@ def post_consultorio():
     except ValueError as e:
         return jsonify({"error": str(e)}), 409
 
-    except Exception as e:
+    except Exception:
+        current_app.logger.exception("Error al crear consultorio")
+
         return jsonify({
-            'error': 'Error al crear consultorio',
-            'detalle': str(e)
+            'error': 'Error al crear consultorio'
         }), 500
 
 
@@ -114,10 +117,11 @@ def put_consultorio(id_consultorio):
     except ValueError as e:
         return jsonify({'error': str(e)}), 409
 
-    except Exception as e:
+    except Exception:
+        current_app.logger.exception("Error al modificar consultorio")
+
         return jsonify({
-            'error': 'Error al modificar consultorio',
-            'detalle': str(e)
+            'error': 'Error al modificar consultorio'
         }), 500
 
 
@@ -139,8 +143,9 @@ def delete_consultorio(id_consultorio):
     except ValueError as e:
         return jsonify({'error': str(e)}), 409
 
-    except Exception as e:
+    except Exception:
+        current_app.logger.exception("Error al eliminar consultorio")
+
         return jsonify({
-            'error': 'Error al eliminar consultorio',
-            'detalle': str(e)
+            'error': 'Error al eliminar consultorio'
         }), 500

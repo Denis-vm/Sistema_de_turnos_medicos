@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, current_app
 
 from backend.services.especialidades_service import (
     obtener_todas_las_especialidades,
@@ -25,10 +25,11 @@ def get_especialidades():
         especialidades = obtener_todas_las_especialidades()
         return jsonify(especialidades), 200
 
-    except Exception as e:
+    except Exception:
+        current_app.logger.exception("Error al obtener especialidades")
+
         return jsonify({
-            "error": "Error al obtener especialidades",
-            "detalle": str(e)
+            "error": "Error al obtener especialidades"
         }), 500
 
 
@@ -45,10 +46,11 @@ def get_especialidad(id_especialidad):
 
         return jsonify(especialidad), 200
 
-    except Exception as e:
+    except Exception:
+        current_app.logger.exception("Error al obtener la especialidad")
+
         return jsonify({
-            "error": "Error al obtener la especialidad",
-            "detalle": str(e)
+            "error": "Error al obtener la especialidad"
         }), 500
 
 
@@ -74,10 +76,11 @@ def post_especialidad():
             "id": nuevo_id
         }), 201
 
-    except Exception as e:
+    except Exception:
+        current_app.logger.exception("Error al crear la especialidad")
+
         return jsonify({
-            "error": "Error al crear la especialidad",
-            "detalle": str(e)
+            "error": "Error al crear la especialidad"
         }), 500
 
 
@@ -107,12 +110,23 @@ def patch_especialidad(id_especialidad):
         }), 200
 
     except ValueError as e:
-        return jsonify({"error": str(e)}), 404
+        mensaje = str(e)
 
-    except Exception as e:
+        if mensaje == "La especialidad especificada no existe.":
+            return jsonify({"error": mensaje}), 404
+
+        current_app.logger.exception(
+            "Error inesperado al modificar la especialidad"
+        )
         return jsonify({
-            "error": "Error al modificar la especialidad",
-            "detalle": str(e)
+            "error": "Error al modificar la especialidad"
+        }), 500
+
+    except Exception:
+        current_app.logger.exception("Error al modificar la especialidad")
+
+        return jsonify({
+            "error": "Error al modificar la especialidad"
         }), 500
 
 
@@ -131,10 +145,26 @@ def delete_especialidad(id_especialidad):
         }), 200
 
     except ValueError as e:
-        return jsonify({"error": str(e)}), 400
+        mensaje = str(e)
 
-    except Exception as e:
+        errores_conocidos = [
+            "La especialidad no existe.",
+            "No se puede eliminar la especialidad porque tiene medicos asociados."
+        ]
+
+        if mensaje in errores_conocidos:
+            return jsonify({"error": mensaje}), 400
+
+        current_app.logger.exception(
+            "Error inesperado al eliminar la especialidad"
+        )
         return jsonify({
-            "error": "Error al eliminar la especialidad",
-            "detalle": str(e)
+            "error": "Error al eliminar la especialidad"
+        }), 500
+
+    except Exception:
+        current_app.logger.exception("Error al eliminar la especialidad")
+
+        return jsonify({
+            "error": "Error al eliminar la especialidad"
         }), 500

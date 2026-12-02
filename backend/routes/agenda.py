@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, current_app
 
 from backend.validators.permisos import requiere_personal_autorizado
 
@@ -32,10 +32,11 @@ def obtener_agendas():
         agendas = listar_agendas()
         return jsonify(agendas), 200
 
-    except Exception as e:
+    except Exception:
+        current_app.logger.exception("Error al obtener las agendas")
+
         return jsonify({
-            "error": "Error al obtener las agendas",
-            "detalle": str(e)
+            "error": "Error al obtener las agendas"
         }), 500
 
 
@@ -54,12 +55,12 @@ def obtener_agenda(id_agenda):
 
         return jsonify(agenda), 200
 
-    except Exception as e:
-        return jsonify({
-            "error": "Error al obtener la agenda",
-            "detalle": str(e)
-        }), 500
+    except Exception:
+        current_app.logger.exception("Error al obtener la agenda")
 
+        return jsonify({
+            "error": "Error al obtener la agenda"
+        }), 500
 
 # POST /agenda
 @agenda_bp.route("", methods=["POST"])
@@ -112,31 +113,31 @@ def registrar_agenda():
                 "error": f"Valor inválido para {campo}"
             }), 400
 
-    # Comprobar que el médico exista.
-    if obtener_medico_por_id(datos["id_medico"]) is None:
-        return jsonify({
-            "error": "Médico no encontrado o inactivo"
-        }), 404
-
-    # Comprobar que el consultorio exista.
-    if not existe_consultorio(datos["id_consultorio"]):
-        return jsonify({
-            "error": "Consultorio no encontrado"
-        }), 404
-
-    # Comprobar que no haya superposición.
-    if hay_superposicion(
-        datos["dia_semana"],
-        hora_inicio,
-        hora_fin,
-        datos["id_medico"],
-        datos["id_consultorio"]
-    ):
-        return jsonify({
-            "error": "Existe una superposición de horarios"
-        }), 409
-
     try:
+        # Comprobar que el médico exista.
+        if obtener_medico_por_id(datos["id_medico"]) is None:
+            return jsonify({
+                "error": "Médico no encontrado o inactivo"
+            }), 404
+
+        # Comprobar que el consultorio exista.
+        if not existe_consultorio(datos["id_consultorio"]):
+            return jsonify({
+                "error": "Consultorio no encontrado"
+            }), 404
+
+        # Comprobar que no haya superposición.
+        if hay_superposicion(
+            datos["dia_semana"],
+            hora_inicio,
+            hora_fin,
+            datos["id_medico"],
+            datos["id_consultorio"]
+        ):
+            return jsonify({
+                "error": "Existe una superposición de horarios"
+            }), 409
+
         id_nuevo = crear_agenda(
             datos["dia_semana"],
             hora_inicio,
@@ -151,10 +152,11 @@ def registrar_agenda():
             "id": id_nuevo
         }), 201
 
-    except Exception as e:
+    except Exception:
+        current_app.logger.exception("Error al crear la agenda")
+
         return jsonify({
-            "error": "Error al crear la agenda",
-            "detalle": str(e)
+            "error": "Error al crear la agenda"
         }), 500
 
 
@@ -277,10 +279,11 @@ def actualizar_agenda(id_agenda):
             "mensaje": "Agenda actualizada correctamente"
         }), 200
 
-    except Exception as e:
+    except Exception:
+        current_app.logger.exception("Error al actualizar la agenda")
+
         return jsonify({
-            "error": "Error al actualizar la agenda",
-            "detalle": str(e)
+            "error": "Error al actualizar la agenda"
         }), 500
 
 
@@ -310,12 +313,13 @@ def consultar_disponibilidad(id_medico):
             "error": "La fecha debe tener el formato YYYY-MM-DD"
         }), 400
 
-    if obtener_medico_por_id(id_medico) is None:
-        return jsonify({
-            "error": "Médico no encontrado o inactivo"
-        }), 404
-
     try:
+        # Comprobar que el médico exista y esté activo.
+        if obtener_medico_por_id(id_medico) is None:
+            return jsonify({
+                "error": "Médico no encontrado o inactivo"
+            }), 404
+
         horarios = obtener_disponibilidad_medico(id_medico, fecha)
 
         return jsonify({
@@ -324,10 +328,11 @@ def consultar_disponibilidad(id_medico):
             "horarios_disponibles": horarios
         }), 200
 
-    except Exception as e:
+    except Exception:
+        current_app.logger.exception("Error al consultar la disponibilidad")
+
         return jsonify({
-            "error": "Error al consultar la disponibilidad",
-            "detalle": str(e)
+            "error": "Error al consultar la disponibilidad"
         }), 500
 
 
@@ -339,12 +344,13 @@ def consultar_disponibilidad(id_medico):
 )
 def consultar_disponibilidad_rango(id_medico):
 
-    if obtener_medico_por_id(id_medico) is None:
-        return jsonify({
-            "error": "Médico no encontrado o inactivo"
-        }), 404
-
     try:
+        # Comprobar que el médico exista y esté activo.
+        if obtener_medico_por_id(id_medico) is None:
+            return jsonify({
+                "error": "Médico no encontrado o inactivo"
+            }), 404
+
         fecha_inicio = date.today()
 
         dias = obtener_disponibilidad_medico_rango(
@@ -358,8 +364,9 @@ def consultar_disponibilidad_rango(id_medico):
             "dias_disponibles": dias
         }), 200
 
-    except Exception as e:
+    except Exception:
+        current_app.logger.exception("Error al consultar la disponibilidad")
+
         return jsonify({
-            "error": "Error al consultar la disponibilidad",
-            "detalle": str(e)
+            "error": "Error al consultar la disponibilidad"
         }), 500
