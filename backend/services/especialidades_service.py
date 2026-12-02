@@ -14,10 +14,12 @@ def crear_especialidad(nombre, descripcion=""):
     nombre_limpio = nombre.strip()
     descripcion_limpia = descripcion.strip() if descripcion else ""
 
-    return especialidades_repo.crear(
-        nombre_limpio,
-        descripcion_limpia
-    )
+    resultado = especialidades_repo.crear(nombre_limpio, descripcion_limpia)
+
+    if resultado is None:
+        raise RuntimeError("Error de base de datos")
+
+    return resultado 
 
 
 def modificar_especialidad(id_especialidad, nombre=None, descripcion=None):
@@ -39,11 +41,12 @@ def modificar_especialidad(id_especialidad, nombre=None, descripcion=None):
         else especialidad_actual["descripcion"]
     )
 
-    return especialidades_repo.modificar(
-        id_especialidad,
-        nuevo_nombre,
-        nueva_descripcion
-    )
+    resultado = especialidades_repo.modificar(id_especialidad, nuevo_nombre, nueva_descripcion)
+
+    if resultado is None:
+        raise RuntimeError("Error de base de datos")
+
+    return resultado
 
 
 def eliminar_especialidad(id_especialidad):
@@ -62,4 +65,8 @@ def eliminar_especialidad(id_especialidad):
             "No se puede eliminar la especialidad porque tiene medicos asociados."
         )
 
-    return especialidades_repo.eliminar(id_especialidad)
+    resultado = especialidades_repo.eliminar(id_especialidad)
+    if resultado is None:
+        raise RuntimeError("Error de base de datos")
+
+    return resultado

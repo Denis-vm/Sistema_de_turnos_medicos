@@ -10,8 +10,8 @@ def validar_nueva_especialidad(data):
     if not isinstance(nombre, str) or not nombre.strip():
         return False, "el campo 'nombre' es obligatorio y debe ser un texto no vacio"
 
-    if len(nombre.strip()) > 100:
-        return False, "el nombre de la especialidad no puede superar los 100 caracteres"
+    if len(nombre.strip()) > 50:
+        return False, "el nombre de la especialidad no puede superar los 50 caracteres"
 
     return True, None
 
@@ -32,8 +32,8 @@ def validar_modificacion_especialidad(data):
         if not isinstance(nombre, str) or not nombre.strip():
             return False, "el campo 'nombre' debe ser un texto no vacio"
 
-        if len(nombre.strip()) > 100:
-            return False, "el nombre de la especialidad no puede superar los 100 caracteres"
+        if len(nombre.strip()) > 50:
+            return False, "el nombre de la especialidad no puede superar los 50 caracteres"
 
     if descripcion is not None and not isinstance(descripcion, str):
         return False, "el campo 'descripcion' debe ser una cadena de texto"
