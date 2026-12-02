@@ -953,30 +953,30 @@ def configurar_agenda_medico(id_medico):
 
             # El manejo de fallidos continúa debajo.
 
-                if fallidos:
+            if fallidos:
 
-                    error = 'Algunos horarios no se guardaron: '
-                    error += '; '.join(
-                        f'{dia}: {detalle}'
-                        for dia, detalle in fallidos
+                error = 'Algunos horarios no se guardaron: '
+                error += '; '.join(
+                    f'{dia}: {detalle}'
+                    for dia, detalle in fallidos
+                )
+
+                if guardados:
+                    error += '. Días guardados: '
+                    error += ', '.join(guardados)
+
+                seleccionados = [
+                    dia for dia, detalle in fallidos
+                ]
+
+            else:
+                return redirect(
+                    url_for(
+                        'configurar_agenda_medico',
+                        id_medico=id_medico,
+                        guardado=1
                     )
-
-                    if guardados:
-                        error += '. Días guardados: '
-                        error += ', '.join(guardados)
-
-                    seleccionados = [
-                        dia for dia, detalle in fallidos
-                    ]
-
-                else:
-                    return redirect(
-                        url_for(
-                            'configurar_agenda_medico',
-                            id_medico=id_medico,
-                            guardado=1
-                        )
-                    )
+                )
 
     if request.args.get('guardado') == '1':
         mensaje = '¡Agenda guardada correctamente!'
