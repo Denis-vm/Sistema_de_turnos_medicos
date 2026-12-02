@@ -1,7 +1,26 @@
 SET NAMES utf8mb4;
 USE centro_medico;
 
--- Consultorios iniciales.
+-- Datos de especialidades
+INSERT INTO especialidades (nombre, descripcion) VALUES
+('Clinica Medica', 'Atencion primaria y diagnostico general de adultos'),
+('Cardiologia', 'Diagnostico y tratamiento de enfermedades del corazon y sistema circulatorio'),
+('Pediatria', 'Atencion medica integral de ninios y adolescentes'),
+('Ginecologia', 'Salud del sistema reproductor femenino y atencion de la mujer'),
+('Psicologia', 'Evaluacion, prevencion y tratamiento de la salud mental'),
+('Traumatologia', 'Tratamiento de lesiones oseas, articulares y musculares'),
+('Dermatologia', 'Cuidado, prevencion y tratamiento de afecciones de la piel'),
+('Oftalmologia', 'Cuidado de la salud visual y enfermedades oculares');
+
+-- Datos de coberturas
+INSERT INTO coberturas (nombre, descripcion, activa, aceptada_por_clinica) VALUES
+('OSDE', 'Cobertura médica OSDE', 1, 1),
+('Galeno', 'Cobertura médica Galeno', 1, 1),
+('Swiss Medical', 'Cobertura médica Swiss Medical', 1, 1),
+('Particular', 'Atención sin cobertura médica', 1, 1);
+
+-- Consultorios iniciales
+
 INSERT INTO consultorios (numero, piso)
 SELECT * FROM (
     SELECT 1 AS numero, 0 AS piso

@@ -56,11 +56,8 @@ CREATE TABLE IF NOT EXISTS medico_cobertura (
 -- Tabla consultorios
 CREATE TABLE IF NOT EXISTS consultorios (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    numero INT NOT NULL UNIQUE,
-    piso INT NOT NULL,
-
-    CHECK (numero > 0),
-    CHECK (piso >= 0)
+    numero VARCHAR(20) NOT NULL,
+    piso VARCHAR(50) NOT NULL
 );
 
 -- Tabla agenda
@@ -171,30 +168,3 @@ CREATE TABLE IF NOT EXISTS turnos (
         (modalidad_pago = 'particular' AND id_cobertura IS NULL)
     )
 );
-
-
--- DATOS ESPECIALIDADES
- 
-INSERT INTO especialidades (nombre, descripcion) VALUES
-('Clinica Medica', 'Atencion primaria y diagnostico general de adultos'),
-('Cardiologia', 'Diagnostico y tratamiento de enfermedades del corazon y sistema circulatorio'),
-('Pediatria', 'Atencion medica integral de ninios y adolescentes'),
-('Ginecologia', 'Salud del sistema reproductor femenino y atencion de la mujer'),
-('Psicologia', 'Evaluacion, prevencion y tratamiento de la salud mental'),
-('Traumatologia', 'Tratamiento de lesiones oseas, articulares y musculares'),
-('Dermatologia', 'Cuidado, prevencion y tratamiento de afecciones de la piel'),
-('Oftalmologia', 'Cuidado de la salud visual y enfermedades oculares');
-
--- Datos coberturas
-INSERT INTO coberturas (nombre, descripcion, activa, aceptada_por_clinica) VALUES
-('OSDE', 'Cobertura médica OSDE', 1, 1),
-('Galeno', 'Cobertura médica Galeno', 1, 1),
-('Swiss Medical', 'Cobertura médica Swiss Medical', 1, 1),
-('Particular', 'Atención sin cobertura médica', 1, 1);
-
--- Datos consultorios
-INSERT INTO consultorios (numero, piso) VALUES
-(1, 0),
-(2, 1),
-(3, 1),
-(4, 2);

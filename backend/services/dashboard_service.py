@@ -1,28 +1,15 @@
+
 from datetime import datetime, timedelta
-from collections import Counter
-from zoneinfo import ZoneInfo
+import unicodedata
 
-from backend.services.consultorios_service import obtener_todos_los_consultorios
-from backend.services.medicos_service import listar_medicos
-from backend.services.agenda_service import listar_agendas
-from backend.services.turnos_service import obtener_todos_los_turnos
-from backend.services.especialidades_service import obtener_todas_las_especialidades
+from backend.services import turnos_service
+from backend.repositories import (
+    agenda_repository,
+    medicos_repository,
+    consultorios_repository,
+    especialidades_repository
+)
 
-ZONA_AR = ZoneInfo("America/Argentina/Buenos_Aires")
-
-HORAS_AGENDA = list(range(8, 20))  # De 08:00 a 19:00 hs
-HORARIOS_30_MIN = [
-    f"{hora:02d}:{minuto:02d}"
-    for hora in range(8, 20)
-    for minuto in (0, 30)
-]
-
-DIAS_SEMANA = ["Lunes", "Martes", "Miercoles", "Jueves", "Viernes", "Sabado", "Domingo"]
-DIAS_LARGOS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
-MESES_LARGOS = [
-    "enero", "febrero", "marzo", "abril", "mayo", "junio",
-    "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"
-]
 
 ESTADOS = {
     "reservado": "Reservado",
@@ -33,196 +20,301 @@ ESTADOS = {
     "disponible": "Disponible"
 }
 
+HORAS = list(range(8, 20))
 
-def _extraer_hora(valor) -> int:
-    """Extrae la hora entera (0-23) sin importar si viene como timedelta, time, datetime o str."""
-    if isinstance(valor, timedelta):
-        return int(valor.total_seconds() // 3600)
-    if isinstance(valor, str):
-        # Soporta '08:00:00', '08:00' o '2026-11-28 08:00:00' / '2026-11-28T08:00:00'
-        parte_hora = valor.replace("T", " ").split(" ")[-1]
-        return int(parte_hora.split(":")[0])
-    return valor.hour
+ESTADOS_OCUPADOS = {
+    "reservado",
+    "confirmado",
+    "atendido",
+    "ausente"
+}
 
 
-def _extraer_fecha_str(valor) -> str:
-    """Devuelve 'YYYY-MM-DD' sin importar si fecha_hora es datetime o string."""
-    if isinstance(valor, str):
-        return valor.replace("T", " ").split(" ")[0]
-    return valor.strftime("%Y-%m-%d")
-
-def _extraer_hora_minuto(valor) -> str:
-    """Devuelve la hora en formato HH:MM."""
-
-    if isinstance(valor, str):
-        hora_texto = valor.replace("T", " ").split(" ")[-1]
-        return ":".join(hora_texto.split(":")[:2])
-
-    return valor.strftime("%H:%M")
-
-
-def _formato_hhmm(valor) -> str:
-    """Convierte hora_inicio / hora_fin a 'HH:MM'."""
-    if isinstance(valor, timedelta):
-        total_min = int(valor.total_seconds() // 60)
-        return f"{total_min // 60:02d}:{total_min % 60:02d}"
-    if isinstance(valor, str):
-        partes = valor.split(":")
-        return f"{int(partes[0]):02d}:{int(partes[1]):02d}"
-    return valor.strftime("%H:%M")
-
-
-def armar_consultorios_asignados(consultorios: list[dict], agendas: list[dict], mapa_medicos: dict) -> list[dict]:
-    resultado = []
-    consultorios_ord = sorted(
-        consultorios,
-        key=lambda c: (int(c["numero"]) if str(c["numero"]).isdigit() else 999, str(c["numero"]))
+def normalizar_texto(texto):
+    texto = str(texto).lower().strip()
+    texto = unicodedata.normalize("NFD", texto)
+    return "".join(
+        caracter for caracter in texto
+        if unicodedata.category(caracter) != "Mn"
     )
 
-    for c in consultorios_ord:
-        agendas_cons = [a for a in agendas if a.get("id_consultorio") == c["id"]]
-        medicos_vistos = {}
-        especialidad_cons = "Sin asignar"
 
-        for a in agendas_cons:
-            id_med = a.get("id_medico")
-            med = mapa_medicos.get(id_med)
-            if not med:
-                continue
+def obtener_datos_dashboard(fecha_dt=None):
 
-            esp_nombre = med.get("especialidad") or med.get("nombre_especialidad") or "Sin especialidad"
-            if especialidad_cons == "Sin asignar":
-                especialidad_cons = esp_nombre
+    hoy = fecha_dt if fecha_dt is not None else datetime.now()
+    dias_semana = [
+    "lunes",
+    "martes",
+    "miércoles",
+    "jueves",
+    "viernes",
+    "sábado",
+    "domingo"
+]
 
-            if id_med not in medicos_vistos:
-                medicos_vistos[id_med] = {
-                    "nombre": f"Dr/a. {med['apellido']}",
-                    "rango": f"{_formato_hhmm(a['hora_inicio'])} a {_formato_hhmm(a['hora_fin'])}",
-                    "hora_inicio": _extraer_hora(a["hora_inicio"])
-                }
+    dia_hoy = normalizar_texto(
+        dias_semana[hoy.weekday()]
+    )   
 
-        medicos_lista = sorted(medicos_vistos.values(), key=lambda m: m["hora_inicio"])
-        for m in medicos_lista:
-            m.pop("hora_inicio")
+    # Obtener datos desde los repositorios existentes.
+    agendas = agenda_repository.listar_agendas()
+    medicos = medicos_repository.listar_medicos()
+    consultorios = (
+        consultorios_repository.obtener_todos_los_consultorios()
+    )
+    especialidades = especialidades_repository.obtener_todas()
 
-        resultado.append({
-            "numero": c["numero"],
-            "especialidad": especialidad_cons,
-            "medicos": medicos_lista
-        })
+    # Esta función también actualiza los estados automáticos.
+    turnos = turnos_service.obtener_todos_los_turnos()
 
-    return resultado
+    medicos_por_id = {
+        medico["id"]: medico
+        for medico in medicos
+    }
 
+    especialidades_por_id = {
+        especialidad["id"]: especialidad["nombre"]
+        for especialidad in especialidades
+    }
 
-def armar_agenda_dia(
-    fecha_dt: datetime,
-    hora_actual: str,
-    consultorios: list[dict],
-    agendas: list[dict],
-    turnos: list[dict],
-    mapa_medicos: dict
-) -> dict:
-    dia_actual = DIAS_SEMANA[fecha_dt.weekday()]
-    fecha_str = fecha_dt.strftime("%Y-%m-%d")
+    consultorios_por_id = {
+        consultorio["id"]: consultorio
+        for consultorio in consultorios
+    }
 
-    mapa_num_cons = {c["id"]: c["numero"] for c in consultorios}
-
+    # Filtrar las agendas correspondientes al día actual.
     agendas_hoy = [
-        a for a in agendas
-        if str(a.get("dia_semana", "")).lower() == dia_actual.lower()
-        and a.get("id_medico") in mapa_medicos
+        agenda for agenda in agendas
+        if normalizar_texto(agenda["dia_semana"]) == dia_hoy
     ]
-    agendas_hoy.sort(
-        key=lambda a: (str(mapa_num_cons.get(a.get("id_consultorio"), "")), _extraer_hora(a["hora_inicio"]))
-    )
 
-    # Indexamos los turnos de la fecha pedida por (id_medico, hora)
-    mapa_turnos = {}
-    for t in turnos:
-        if _extraer_fecha_str(t["fecha_hora"]) == fecha_str:
-            hora_t = _extraer_hora_minuto(t["fecha_hora"])
-            mapa_turnos[(t["id_medico"], hora_t)] = t["estado"]
+    turnos_hoy = [
+        turno for turno in turnos
+        if turno["fecha_hora"].date() == hoy.date()
+    ]
 
     filas = []
-    conteo = Counter()
+    conteo = {estado: 0 for estado in ESTADOS}
+    total_horarios = 0
+    horarios_ocupados = 0
 
-    for ag in agendas_hoy:
-        id_med = ag["id_medico"]
-        med = mapa_medicos[id_med]
+    # Una fila por médico y consultorio.
+    grupos = {}
 
-        desde = _formato_hhmm(ag["hora_inicio"])
-        hasta = _formato_hhmm(ag["hora_fin"])
-        turno_franja = "manana" if desde < "13:00" else "tarde"
+    for agenda in agendas_hoy:
 
-        celdas = []
+        id_medico = agenda["id_medico"]
+        id_consultorio = agenda["id_consultorio"]
 
-        for horario in HORARIOS_30_MIN:
-            if not (desde <= horario < hasta):
-                celdas.append(None)
-                continue
+        medico = medicos_por_id.get(id_medico)
+        consultorio = consultorios_por_id.get(id_consultorio)
 
-            estado = mapa_turnos.get((id_med, horario), "disponible")
-            conteo[estado] += 1
+        if not medico or not consultorio:
+            continue
 
-            celdas.append({
-                "hora": horario,
-                "estado": estado,
-                "label": ESTADOS.get(estado, estado.capitalize())
-            })
+        clave = (id_medico, id_consultorio)
+
+        if clave not in grupos:
+            grupos[clave] = {
+                "medico": medico,
+                "consultorio": consultorio,
+                "agendas": []
+            }
+
+        grupos[clave]["agendas"].append(agenda)
+
+    for grupo in grupos.values():
+
+        medico = grupo["medico"]
+        consultorio = grupo["consultorio"]
+
+        id_medico = medico["id"]
+        id_consultorio = consultorio["id"]
+
+        especialidad = especialidades_por_id.get(
+            medico["id_especialidades"],
+            "Sin especialidad"
+        )
+
+        # Crear las 12 celdas correspondientes a las horas.
+        celdas = [
+            {"turnos": []}
+            for _ in HORAS
+        ]
+
+        for agenda in grupo["agendas"]:
+
+            inicio = datetime.strptime(
+                str(agenda["hora_inicio"])[:8],
+                "%H:%M:%S"
+            )
+
+            fin = datetime.strptime(
+                str(agenda["hora_fin"])[:8],
+                "%H:%M:%S"
+            )
+
+            duracion = agenda["duracion_turno"]
+
+            hora_actual = inicio
+
+            while hora_actual + timedelta(
+                minutes=duracion
+            ) <= fin:
+
+                hora = hora_actual.hour
+
+                if hora in HORAS:
+
+                    indice = hora - HORAS[0]
+
+                    fecha_hora_slot = datetime.combine(
+                        hoy.date(),
+                        hora_actual.time()
+                    )
+
+                    fecha_fin_slot = (
+                        fecha_hora_slot
+                        + timedelta(minutes=duracion)
+                    )
+
+                    turno_encontrado = None
+
+                    for turno in turnos_hoy:
+
+                        if (
+                            turno["id_medico"] != id_medico
+                            or turno["id_consultorio"] != id_consultorio
+                        ):
+                            continue
+
+                        inicio_turno = turno["fecha_hora"]
+                        fin_turno = inicio_turno + timedelta(
+                            minutes=duracion
+                        )
+
+                        if (
+                            fecha_hora_slot < fin_turno
+                            and fecha_fin_slot > inicio_turno
+                        ):
+                            turno_encontrado = turno
+                            break
+
+                    estado = (
+                        turno_encontrado["estado"]
+                        if turno_encontrado
+                        else "disponible"
+                    )
+
+                    etiqueta = (
+                        fecha_hora_slot.strftime("%H:%M")
+                        + " - "
+                        + ESTADOS[estado]
+                    )
+
+                    celdas[indice]["turnos"].append({
+                        "hora": fecha_hora_slot.strftime("%H:%M"),
+                        "estado": estado,
+                        "label": etiqueta
+                    })
+
+                    conteo[estado] += 1
+                    total_horarios += 1
+
+                    if estado in ESTADOS_OCUPADOS:
+                        horarios_ocupados += 1
+
+                hora_actual += timedelta(minutes=duracion)
+
+        # Ordenar los dos horarios de cada hora.
+        for celda in celdas:
+            celda["turnos"].sort(key=lambda turno: turno["hora"])
+
+        horas_agenda = [
+            agenda for agenda in grupo["agendas"]
+        ]
+
+        hora_inicio = min(
+            str(a["hora_inicio"])[:5]
+            for a in horas_agenda
+        )
+
+        hora_fin = max(
+            str(a["hora_fin"])[:5]
+            for a in horas_agenda
+        )
+
+        hora_inicio_numero = int(hora_inicio[:2])
+
+        turno_dia = (
+            "manana"
+            if hora_inicio_numero < 13
+            else "tarde"
+        )
 
         filas.append({
-            "medico": {
-                "id": id_med,
-                "nombre": med["nombre"],
-                "apellido": med["apellido"]
-            },
-            "nombre": f"Dr/a. {med['apellido']}",
-            "especialidad": med.get("especialidad") or med.get("nombre_especialidad") or "",
-            "consultorio": mapa_num_cons.get(ag.get("id_consultorio"), "-"),
-            "turno": turno_franja,
+            "nombre": f'{medico["nombre"]} {medico["apellido"]}',
+            "especialidad": especialidad,
+            "consultorio": consultorio["numero"],
+            "turno": turno_dia,
             "celdas": celdas
         })
 
-    total = sum(conteo.values()) or 1
-    ocupados = conteo["reservado"] + conteo["confirmado"] + conteo["atendido"]
-
-    return {
-        "filas": filas,
-        "conteo": {k: conteo.get(k, 0) for k in ESTADOS},
-        "ocupacion": round(100 * ocupados / total),
-        "ahora": hora_actual
-    }
-
-
-def obtener_datos_dashboard(fecha_dt: datetime) -> dict:
-    ahora_dt = datetime.now(ZONA_AR)
-    minuto_actual = 0 if ahora_dt.minute < 30 else 30
-    hora_actual = f"{ahora_dt.hour:02d}:{minuto_actual:02d}"
-
-    consultorios = obtener_todos_los_consultorios() or []
-    medicos = listar_medicos() or []
-    agendas = listar_agendas() or []
-    turnos = obtener_todos_los_turnos() or []
-    especialidades = obtener_todas_las_especialidades() or []
-
-    mapa_esp = {e["id"]: e["nombre"] for e in especialidades}
-
-    mapa_medicos = {}
-    for m in medicos:
-        if m.get("activo", 1) in (1, True):
-            m_copia = dict(m)
-            m_copia["especialidad"] = mapa_esp.get(m.get("id_especialidades"), "Sin especialidad")
-            mapa_medicos[m["id"]] = m_copia
-
-    fecha_larga = (
-        f"{DIAS_LARGOS[fecha_dt.weekday()]} {fecha_dt.day} de "
-        f"{MESES_LARGOS[fecha_dt.month - 1]} de {fecha_dt.year}"
+    ocupacion = (
+        round(horarios_ocupados / total_horarios * 100)
+        if total_horarios
+        else 0
     )
 
+    # Preparar las tarjetas de consultorios.
+    consultorios_dashboard = []
+
+    for consultorio in consultorios:
+
+        medicos_asignados = []
+        especialidades_consultorio = set()
+
+        for agenda in agendas_hoy:
+
+            if agenda["id_consultorio"] != consultorio["id"]:
+                continue
+
+            medico = medicos_por_id.get(agenda["id_medico"])
+
+            if not medico:
+                continue
+
+            especialidad = especialidades_por_id.get(
+                medico["id_especialidades"],
+                "Sin especialidad"
+            )
+
+            especialidades_consultorio.add(especialidad)
+
+            medicos_asignados.append({
+                "nombre": f'{medico["nombre"]} {medico["apellido"]}',
+                "rango": (
+                    f'{str(agenda["hora_inicio"])[:5]} - '
+                    f'{str(agenda["hora_fin"])[:5]}'
+                )
+            })
+
+        consultorios_dashboard.append({
+            "numero": consultorio["numero"],
+            "especialidad": ", ".join(
+                sorted(especialidades_consultorio)
+            ) or "Sin especialidad asignada",
+            "medicos": medicos_asignados
+        })
+
     return {
-        "consultorios": armar_consultorios_asignados(consultorios, agendas, mapa_medicos),
-        "horas": HORARIOS_30_MIN,
-        "agenda": armar_agenda_dia(fecha_dt, hora_actual, consultorios, agendas, turnos, mapa_medicos),
+        "horas": HORAS,
         "estados": ESTADOS,
-        "fecha_larga": fecha_larga
+        "agenda": {
+            "filas": filas,
+            "conteo": conteo,
+            "ocupacion": ocupacion,
+            "ahora": hoy.hour
+        },
+        "consultorios": consultorios_dashboard
     }

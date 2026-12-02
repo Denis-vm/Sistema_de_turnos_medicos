@@ -2,6 +2,7 @@ from flask import Blueprint, jsonify, request
 import traceback
 from backend.services.turnos_service import (
     obtener_todos_los_turnos,
+    obtener_turnos_por_medico,
     obtener_turno_por_id,
     crear_turno,
     enviar_confirmacion_turno,
@@ -39,6 +40,20 @@ def get_turnos():
             'detalle': str(e)
         }), 500
 
+# OBTENER LOS TURNOS DE UN MÉDICO
+@turnos_bp.route('/medico/<int:id_medico>', methods=['GET'])
+@requiere_personal_autorizado
+def get_turnos_por_medico(id_medico):
+
+    try:
+        turnos = obtener_turnos_por_medico(id_medico)
+        return jsonify(turnos), 200
+
+    except Exception as e:
+        return jsonify({
+            'error': 'Error al obtener los turnos del médico',
+            'detalle': str(e)
+        }), 500
 
 # OBTENER UN TURNO POR ID
 @turnos_bp.route('/<int:id_turno>', methods=['GET'])
@@ -214,13 +229,14 @@ def post_checkin(id_turno):
         }), 400
 
     try:
-        realizar_checkin(
+        resultado = realizar_checkin(
             id_turno,
             data['codigo']
         )
 
         return jsonify({
-            'mensaje': 'Check-in realizado correctamente'
+            'mensaje': 'Check-in realizado correctamente.',
+            'turno': resultado
         }), 200
 
     except ValueError as e:
@@ -307,3 +323,4 @@ def post_checkin_qr():
         return jsonify({
             'error': 'Error al registrar la llegada.'
         }), 500
+

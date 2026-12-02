@@ -10,12 +10,15 @@
 
             kpis.forEach((o) => o.setAttribute('aria-pressed', 'false'));
 
-            agenda.querySelectorAll('td.is-match').forEach((td) => td.classList.remove('is-match'));
-            agenda.classList.toggle('is-filtering', activar)
+         agenda.querySelectorAll('.pill.is-match').forEach((elemento) => {
+            elemento.classList.remove('is-match');
+            });            
+        agenda.classList.toggle('is-filtering', activar)
 
             if(activar){
                 k.setAttribute('aria-pressed', 'true');
-                agenda.querySelectorAll(`td[data-estado="${k.dataset.filterEstado}"]`).forEach((td) => td.classList.add('is-match'))
+                agenda.querySelectorAll(`.pill[data-estado="${k.dataset.filterEstado}"]`)
+                .forEach((elemento) => elemento.classList.add('is-match'));            
             }
         }))
 

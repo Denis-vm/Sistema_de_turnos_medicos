@@ -152,6 +152,61 @@ def modificar_agenda(id_agenda, datos):
 
     cursor.execute(consulta, valores)
     conexion.commit()
+    modificado = cursor.rowcount > 0
 
     cursor.close()
     conexion.close()
+    return modificado
+
+
+# Obtener agendas de un médico para un día
+def obtener_agendas_por_medico_dia(id_medico, dia_semana):
+    conexion = get_connection()
+    cursor = conexion.cursor(dictionary=True)
+
+    try:
+        consulta = """
+            SELECT
+                id,
+                hora_inicio,
+                hora_fin,
+                duracion_turno,
+                id_consultorio
+            FROM agenda
+            WHERE id_medico = %s
+              AND dia_semana = %s
+            ORDER BY hora_inicio
+        """
+        cursor.execute(consulta, (id_medico, dia_semana))
+        return cursor.fetchall()
+    finally:
+        cursor.close()
+        conexion.close()
+
+
+# Obtener turnos ocupados de un médico para una fecha
+def obtener_turnos_ocupados_medico_fecha(id_medico, dia_semana, fecha):
+    conexion = get_connection()
+    cursor = conexion.cursor(dictionary=True)
+
+    try:
+        consulta = """
+            SELECT
+                t.fecha_hora,
+                a.duracion_turno
+            FROM turnos t
+            INNER JOIN agenda a
+                ON a.id_medico = t.id_medico
+                AND a.id_consultorio = t.id_consultorio
+                AND a.dia_semana = %s
+            WHERE t.id_medico = %s
+              AND DATE(t.fecha_hora) = %s
+              AND t.estado IN (
+                  'reservado', 'confirmado', 'atendido', 'ausente'
+              )
+        """
+        cursor.execute(consulta, (dia_semana, id_medico, fecha))
+        return cursor.fetchall()
+    finally:
+        cursor.close()
+        conexion.close()
