@@ -89,6 +89,12 @@ def crear_turno(data):
                 "%Y-%m-%d %H:%M"
             )
 
+        ahora = datetime.now()
+        if fecha_hora <= ahora:
+            raise ValueError("No se puede reservar un turno en una fecha pasada")
+        if fecha_hora > ahora + timedelta(days=14):
+            raise ValueError("Solo se puede reservar dentro de los proximos 14 dias")
+
         # Obtener la cobertura.
         id_cobertura = data.get("id_cobertura")
 
